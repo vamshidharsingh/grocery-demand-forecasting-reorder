@@ -1,0 +1,236 @@
+{
+  "splits": [
+    {
+      "split": "train",
+      "rows": 4500000,
+      "series": 50000,
+      "passed": false,
+      "checks": [
+        {
+          "name": "column contract",
+          "description": "dtypes, ranges and nullability as declared",
+          "failures": 0,
+          "rows_checked": 4500000,
+          "fatal": true,
+          "detail": {
+            "columns": 19
+          }
+        },
+        {
+          "name": "hours_sale length",
+          "description": "hours_sale holds exactly 24 values",
+          "failures": 0,
+          "rows_checked": 4500000,
+          "fatal": true,
+          "detail": {}
+        },
+        {
+          "name": "hours_stock_status length",
+          "description": "hours_stock_status holds exactly 24 values",
+          "failures": 0,
+          "rows_checked": 4500000,
+          "fatal": true,
+          "detail": {}
+        },
+        {
+          "name": "stock status domain",
+          "description": "every hourly stock status is 0 or 1",
+          "failures": 0,
+          "rows_checked": 4500000,
+          "fatal": true,
+          "detail": {}
+        },
+        {
+          "name": "hourly sales non-negative",
+          "description": "no hour records negative sales",
+          "failures": 0,
+          "rows_checked": 4500000,
+          "fatal": true,
+          "detail": {}
+        },
+        {
+          "name": "out-of-stock count agrees",
+          "description": "stock_hour6_22_cnt equals the out-of-stock hours in [6, 22)",
+          "failures": 0,
+          "rows_checked": 4500000,
+          "fatal": true,
+          "detail": {
+            "window": [
+              6,
+              22
+            ],
+            "one_means": "out_of_stock"
+          }
+        },
+        {
+          "name": "hourly sales sum to daily",
+          "description": "sum(hours_sale) equals sale_amount within 1e-6",
+          "failures": 0,
+          "rows_checked": 4500000,
+          "fatal": true,
+          "detail": {}
+        },
+        {
+          "name": "no duplicate store-product-day",
+          "description": "each series has at most one row per date",
+          "failures": 0,
+          "rows_checked": 4500000,
+          "fatal": true,
+          "detail": {}
+        },
+        {
+          "name": "no gaps in series dates",
+          "description": "every series covers all 90 dates in the split",
+          "failures": 0,
+          "rows_checked": 50000,
+          "fatal": true,
+          "detail": {
+            "expected_days": 90,
+            "first": "2024-03-28",
+            "last": "2024-06-25"
+          }
+        },
+        {
+          "name": "discount within [0, 1]",
+          "description": "a discount above 1.0 is a price rise, not a discount",
+          "failures": 34,
+          "rows_checked": 4500000,
+          "fatal": false,
+          "detail": {}
+        },
+        {
+          "name": "discount is not zero",
+          "description": "a discount of exactly 0.0 would be a price of zero, read as missing",
+          "failures": 16039,
+          "rows_checked": 4500000,
+          "fatal": false,
+          "detail": {}
+        },
+        {
+          "name": "out-of-stock hours record no sales",
+          "description": "an hour flagged out of stock that still sold means the shelf emptied part-way through that hour, so its demand is censored rather than zero",
+          "failures": 772426,
+          "rows_checked": 26876404,
+          "fatal": false,
+          "detail": {}
+        }
+      ]
+    },
+    {
+      "split": "eval",
+      "rows": 350000,
+      "series": 50000,
+      "passed": false,
+      "checks": [
+        {
+          "name": "column contract",
+          "description": "dtypes, ranges and nullability as declared",
+          "failures": 0,
+          "rows_checked": 350000,
+          "fatal": true,
+          "detail": {
+            "columns": 19
+          }
+        },
+        {
+          "name": "hours_sale length",
+          "description": "hours_sale holds exactly 24 values",
+          "failures": 0,
+          "rows_checked": 350000,
+          "fatal": true,
+          "detail": {}
+        },
+        {
+          "name": "hours_stock_status length",
+          "description": "hours_stock_status holds exactly 24 values",
+          "failures": 0,
+          "rows_checked": 350000,
+          "fatal": true,
+          "detail": {}
+        },
+        {
+          "name": "stock status domain",
+          "description": "every hourly stock status is 0 or 1",
+          "failures": 0,
+          "rows_checked": 350000,
+          "fatal": true,
+          "detail": {}
+        },
+        {
+          "name": "hourly sales non-negative",
+          "description": "no hour records negative sales",
+          "failures": 0,
+          "rows_checked": 350000,
+          "fatal": true,
+          "detail": {}
+        },
+        {
+          "name": "out-of-stock count agrees",
+          "description": "stock_hour6_22_cnt equals the out-of-stock hours in [6, 22)",
+          "failures": 0,
+          "rows_checked": 350000,
+          "fatal": true,
+          "detail": {
+            "window": [
+              6,
+              22
+            ],
+            "one_means": "out_of_stock"
+          }
+        },
+        {
+          "name": "hourly sales sum to daily",
+          "description": "sum(hours_sale) equals sale_amount within 1e-6",
+          "failures": 0,
+          "rows_checked": 350000,
+          "fatal": true,
+          "detail": {}
+        },
+        {
+          "name": "no duplicate store-product-day",
+          "description": "each series has at most one row per date",
+          "failures": 0,
+          "rows_checked": 350000,
+          "fatal": true,
+          "detail": {}
+        },
+        {
+          "name": "no gaps in series dates",
+          "description": "every series covers all 7 dates in the split",
+          "failures": 0,
+          "rows_checked": 50000,
+          "fatal": true,
+          "detail": {
+            "expected_days": 7,
+            "first": "2024-06-26",
+            "last": "2024-07-02"
+          }
+        },
+        {
+          "name": "discount within [0, 1]",
+          "description": "a discount above 1.0 is a price rise, not a discount",
+          "failures": 0,
+          "rows_checked": 350000,
+          "fatal": false,
+          "detail": {}
+        },
+        {
+          "name": "discount is not zero",
+          "description": "a discount of exactly 0.0 would be a price of zero, read as missing",
+          "failures": 1300,
+          "rows_checked": 350000,
+          "fatal": false,
+          "detail": {}
+        },
+        {
+          "name": "out-of-stock hours record no sales",
+          "description": "an hour flagged out of stock that still sold means the shelf emptied part-way through that hour, so its demand is censored rather than zero",
+          "failures": 59300,
+          "rows_checked": 1913065,
+          "fatal": false,
+          "detail": {}
+        }
+      ]
+    }
+  ]
+}

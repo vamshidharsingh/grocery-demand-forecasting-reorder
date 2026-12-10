@@ -1,0 +1,18 @@
+{
+  "split": "train",
+  "rows": 4500000,
+  "series": 50000,
+  "stockout_day_rate": 0.442668,
+  "oos_hour_rate_trading": 0.19877133333333333,
+  "sales_share_in_trading_window": 0.9459047886650769,
+  "mean_sale_clean_day": 0.9745184681462555,
+  "mean_sale_fully_out_of_stock_day": 0.04602010000495074,
+  "recorded_sales_drop_fully_out_of_stock": 0.9527765747810907,
+  "demand_class_shares": {
+    "erratic": 0.08652,
+    "smooth": 0.8822,
+    "lumpy": 0.013,
+    "intermittent": 0.01828
+  },
+  "series_with_no_clean_day": 88
+}
