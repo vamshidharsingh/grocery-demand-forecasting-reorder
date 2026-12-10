@@ -3,7 +3,14 @@ from __future__ import annotations
 import pytest
 from pydantic import ValidationError
 
-from fresh.config import CostConfig, DataConfig, SupplyConfig, data_config, supply_config
+from fresh.config import (
+    CostConfig,
+    DataConfig,
+    RecoveryConfig,
+    SupplyConfig,
+    data_config,
+    supply_config,
+)
 
 
 def test_shipped_configs_load() -> None:
@@ -44,6 +51,36 @@ def test_bad_hour_windows_are_rejected(window: tuple[int, int]) -> None:
     base["trading_hours"] = window
     with pytest.raises(ValidationError):
         DataConfig(**base)
+
+
+def test_recovery_reads_all_twenty_four_hours() -> None:
+    """4.8% of daily sales fall outside the annotated window and are censored too.
+
+    If this ever narrows to the trading window, recovery silently stops seeing the
+    overnight stockouts and nothing downstream looks wrong. See ADR 0003.
+    """
+    config = data_config()
+    assert config.recover_hours == (0, 24)
+    assert len(config.recover_hour_range) == 24
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("profile_prior_days", 0.0),
+        ("level_prior_days", -1.0),
+        ("min_observed_profile_mass", 0.0),
+        ("min_observed_profile_mass", 1.5),
+        ("max_uplift", 1.0),
+        ("tobit_sample_fraction", 1.5),
+        ("masking_series_per_class", 0),
+    ],
+)
+def test_impossible_recovery_knobs_are_rejected(field: str, value: float) -> None:
+    base = data_config().recovery.model_dump()
+    base[field] = value
+    with pytest.raises(ValidationError):
+        RecoveryConfig(**base)
 
 
 def test_unknown_profile_is_rejected() -> None:

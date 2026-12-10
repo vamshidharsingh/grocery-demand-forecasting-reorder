@@ -18,6 +18,7 @@ from fresh.config import (
     DataConfig,
     DemandClassConfig,
     PathsConfig,
+    RecoveryConfig,
     SourceConfig,
 )
 
@@ -166,4 +167,12 @@ def fixture_config(tmp_path: Path) -> DataConfig:
         trading_hours=(6, 22),
         recover_hours=(0, 24),
         demand_classes=DemandClassConfig(),
+        # The fixture holds 84 rows, not 4.5M, so the Tobit's minimum cell size and
+        # the masking test's sample sizes are scaled to it. Everything else is the
+        # production default, so the tests exercise the real settings.
+        recovery=RecoveryConfig(
+            tobit_min_uncensored=5,
+            masking_series_per_class=4,
+            masking_days_per_series=2,
+        ),
     )

@@ -47,3 +47,19 @@ discount_missing_sentinel: 0.0
 demand_classes:
   adi_cut: 1.32
   cv2_cut: 0.49
+
+# Demand recovery (Phase 2). Shrinkage weights are in clean days, so a series with
+# profile_prior_days clean days of its own weighs its own shape equally against its
+# category's. 88 series have no clean day, 260 have five or fewer, and the median is
+# 52 of 90, so the prior is doing real work at the thin end and almost none at the
+# thick end. The chosen defaults and the numbers behind them are in ADR 0006.
+recovery:
+  profile_prior_days: 5.0
+  level_prior_days: 5.0
+  min_observed_profile_mass: 0.05
+  max_uplift: 8.0
+  tobit_sample_fraction: 0.08
+  tobit_sample_floor_rows: 20000
+  tobit_min_uncensored: 200
+  masking_series_per_class: 1200
+  masking_days_per_series: 6

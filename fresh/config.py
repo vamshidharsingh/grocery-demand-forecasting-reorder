@@ -41,6 +41,32 @@ class DemandClassConfig(BaseModel):
     cv2_cut: float = 0.49
 
 
+class RecoveryConfig(BaseModel):
+    """Knobs for undoing stockout censoring. Every default is justified in ADR 0006."""
+
+    # Prior weight, in clean days, pulling a series' intraday shape and its demand
+    # level toward its category. A series with this many clean days of its own gives
+    # the category and itself equal say. 88 series have no clean day at all.
+    profile_prior_days: float = Field(default=5.0, gt=0)
+    level_prior_days: float = Field(default=5.0, gt=0)
+    # Below this much of the intraday profile left in stock, the day carries too
+    # little signal to scale up and the series' own demand level is used instead.
+    min_observed_profile_mass: float = Field(default=0.05, gt=0, le=1.0)
+    # A hard ceiling on recovered demand as a multiple of what was recorded. Stops a
+    # day that sold one unit in its first hour from being scaled into the hundreds.
+    max_uplift: float = Field(default=8.0, gt=1.0)
+    # Share of rows sampled to fit the censored likelihood. The full 4.5M rows give
+    # 108M hourly observations, far more than two parameters per cell need.
+    tobit_sample_fraction: float = Field(default=0.08, gt=0, le=1.0)
+    tobit_sample_floor_rows: int = Field(default=20_000, gt=0)
+    # Below this many uncensored hourly observations a category-hour cell is not
+    # fitted and falls back to the profile method.
+    tobit_min_uncensored: int = Field(default=200, gt=0)
+    # The masking test. Series per demand class, and clean days masked per series.
+    masking_series_per_class: int = Field(default=1200, gt=0)
+    masking_days_per_series: int = Field(default=6, gt=0)
+
+
 class DataConfig(BaseModel):
     source: SourceConfig
     checksums: dict[str, str] = Field(default_factory=dict)
@@ -52,6 +78,7 @@ class DataConfig(BaseModel):
     stock_status_one_means: str = "out_of_stock"
     discount_missing_sentinel: float = 0.0
     demand_classes: DemandClassConfig = Field(default_factory=DemandClassConfig)
+    recovery: RecoveryConfig = Field(default_factory=RecoveryConfig)
 
     @model_validator(mode="after")
     def _check_hours(self) -> DataConfig:

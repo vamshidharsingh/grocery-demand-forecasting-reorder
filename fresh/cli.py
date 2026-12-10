@@ -106,6 +106,41 @@ def classify_cmd(
         write(table, f"{value}_{name}")
 
 
+@app.command("recover")
+def recover_cmd(
+    split: SplitOption = "train",
+    method: Annotated[
+        str | None,
+        typer.Option(
+            "--method",
+            help="profile or tobit. Left out, the masking test picks one.",
+        ),
+    ] = None,
+    masking_test: Annotated[
+        bool,
+        typer.Option(
+            "--masking-test/--no-masking-test",
+            help="Score both recoverers against masked clean days before applying one.",
+        ),
+    ] = True,
+) -> None:
+    """Recover the demand stockouts hid, and write the figures that justify the method."""
+    from fresh.recover import METHODS
+    from fresh.recover_report import run
+
+    if method is not None and method not in METHODS:
+        raise typer.BadParameter(f"unknown method {method!r}; expected one of {METHODS}")
+    chosen = method
+    for name in _splits(split):
+        result = run(name, method=chosen, run_masking_test=masking_test and chosen is None)
+        # The masking test is scored on the training split, so running it again for
+        # every other split would redo a minute of work to reach the same answer.
+        chosen = result.method
+        typer.echo(f"{name}: method {result.method}")
+        for key, path in result.made.items():
+            typer.echo(f"{key}: {path}")
+
+
 @app.callback()
 def main(
     log_level: Annotated[
