@@ -3,8 +3,8 @@
 Recovers the grocery demand that stockouts hide, forecasts it as a range rather than
 a single number, and turns that into daily reorder quantities for perishable goods.
 
-> **Status: Phase 1 of 8 complete** — data contract, verification and exploration.
-> Demand recovery, forecasting, the reorder engine, the stock simulator, the API and
+> **Status: Phase 2 of 8 complete** — data contract, verification, exploration and
+> demand recovery. Forecasting, the reorder engine, the stock simulator, the API and
 > the dashboard follow. This README carries only numbers produced by a run, so the
 > headline business result appears once the simulator has produced one.
 
@@ -54,8 +54,8 @@ run, because nothing downstream would look wrong if they drifted.
 | Phase | What it does | Status |
 |---|---|---|
 | 1. Data contract and exploration | Checksummed download, curated parquet, 15-rule contract, exploration figures, demand classification | Done |
-| 2. Demand recovery | Intraday-profile and censored-likelihood methods, chosen by a masking test | Next |
-| 3. Probabilistic forecasting | Baselines, LightGBM quantile model, conformal intervals, rolling-origin backtest | |
+| 2. Demand recovery | Intraday-profile and censored-likelihood methods, chosen by a masking test | Done |
+| 3. Probabilistic forecasting | Baselines, LightGBM quantile model, conformal intervals, rolling-origin backtest | Next |
 | 4. Reorder engine | Newsvendor critical ratio, FIFO age batches, lead time, case packs | |
 | 5. Inventory simulator | Four policies on one demand stream, waste against fill rate | |
 | 6. Tuning | Optuna on simulated cost, tracked in MLflow | |
@@ -92,11 +92,49 @@ Those hours are censored, not zero, and the recovery step has to treat them that
 | Intermittent | 914 | 1.8% |
 | Lumpy | 650 | 1.3% |
 
-This changes the plan for Phase 3. Croston and TSB were going to carry the
-intermittent series; those series are 3.1% of the total and 2.0% of the volume. The
-global model matters far more than the intermittent-demand specialists here, and the
-README will say so when the numbers arrive. Classified on raw sales, so these are
-recomputed on recovered demand in Phase 2.
+Classified on raw sales. Recomputed on recovered demand below, where most of the
+intermittency turns out to be stockouts rather than demand.
+
+## Recovering the hidden demand
+
+Sales are `min(demand, what was on the shelf)`. Two methods were built to undo that,
+and a masking test chose between them: fully in-stock days were taken, their hours
+blanked out with a real stockout pattern copied from a censored day in the same
+category, and each method scored against the total that was actually sold.
+
+![Weighted absolute percentage error by demand class for no recovery, the intraday profile method and the censored likelihood method. The profile method scores 26.8% against 44.7% for no recovery and 156.0% for the censored likelihood.](reports/figures/recovery_method_choice_train.png)
+
+*23,531 masked days across 3,947 series, sampled evenly across demand classes.
+Leaving censoring alone understates demand by 44.7%. The intraday profile method cuts
+that to 26.8% and nearly removes the bias, at 2.4% low. The censored-likelihood
+(Tobit) model is worse than doing nothing, because hourly demand is nothing like
+normal: 70.2% of in-stock hours record no sale at all. The simple method won and the
+simple method shipped. Full reasoning in [ADR 0006](docs/decisions/0006-recovery-uses-the-intraday-profile-not-a-tobit.md).*
+
+![Recorded sales and recovered demand against hours out of stock. Recovered demand sits above the fully-stocked line at every level, peaking at 3.17 units on days that lost 21 hours.](reports/figures/recovered_demand_uplift_train.png)
+
+*Once the censoring is undone, a day that ran out of stock is a busier day than one
+that never did, at every level of stockout. Across the training split, recovery finds
+**30.9% more demand** than the sales column records, and **51.1% more on the days a
+stockout touched**.*
+
+### It also changes the forecasting plan
+
+![Demand classes on recorded sales against demand classes on recovered demand. 92% of series classed intermittent on raw sales become smooth once censoring is undone.](reports/figures/demand_class_migration_train.png)
+
+*Phase 1 classified 1,564 series (3.1%) as intermittent or lumpy on raw sales. On
+recovered demand that falls to 136 series (0.3%), and the intermittent class alone
+drops from 914 to 5. Most of the apparent intermittency was stockouts, not demand.
+Croston and TSB are built in Phase 3 for completeness, but the effort goes into the
+global quantile model.*
+
+### What recovery cannot do
+
+170,717 training days had no stock at any hour. There is nothing to scale up, so
+those days fall back to the series' own fully stocked level; the masking test
+measures that case directly at 43.6% error. The test days are also quieter than the
+days recovery is used on, because only fully in-stock days can be masked. These
+numbers rank the methods; they do not estimate production error.
 
 ## Run it
 
@@ -130,6 +168,10 @@ Individual steps:
 .venv/bin/fresh eda --split train
 ```
 
+```bash
+.venv/bin/fresh recover --split all
+```
+
 ## Project structure
 
 ```
@@ -139,6 +181,9 @@ fresh/
   prepare.py     Raw parquet to the curated daily table, one file per city
   schema.py      The data contract: pandera for columns, polars for structure
   classify.py    Syntetos-Boylan demand classes
+  recover.py     The two demand recoverers, fit and transform
+  masking.py     The masking test that chooses between them
+  recover_report.py  Runs recovery end to end and writes its figures
   eda.py         Exploration figures and tables
   charts.py      Shared figure style
   cli.py         The `fresh` command line
@@ -152,7 +197,7 @@ reports/
   validation/    The data contract's output
   figures/       Figures used here and in the dashboard
   tables/        Numbers behind the figures, as CSV and JSON
-tests/           42 tests on a synthetic fixture, so CI never downloads the dataset
+tests/           67 tests on a synthetic fixture, so CI never downloads the dataset
 ```
 
 ## Data

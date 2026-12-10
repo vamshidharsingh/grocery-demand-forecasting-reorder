@@ -1,0 +1,35 @@
+{
+  "split": "train",
+  "method": "profile",
+  "rows": 4500000,
+  "censored_days": 2700787,
+  "censored_day_share": 0.6001748888888889,
+  "capped_days": 38736,
+  "capped_day_share": 0.008608,
+  "recorded_total": 4493660.787000001,
+  "recovered_total": 5880341.947029507,
+  "hidden_demand_share": 0.30858607842432706,
+  "hidden_demand_share_on_censored_days": 0.5105826468156871,
+  "mean_recorded_clean_day": 0.9880880490525581,
+  "mean_recovered_worst_day": 1.0918611008086667,
+  "mean_recorded_worst_day": 0.03691993181698339,
+  "series_changing_demand_class": 10334,
+  "series_classified": 50000,
+  "intermittent_or_lumpy_series_raw": 1564,
+  "intermittent_or_lumpy_series_recovered": 136,
+  "masking_test": {
+    "test_days": 23531,
+    "series": 3947,
+    "mean_masked_hours": 12.429306021843525,
+    "wape": {
+      "none": 0.4466922861809113,
+      "profile": 0.2684006500366842,
+      "tobit": 1.559612030999866
+    },
+    "bias": {
+      "none": -0.4466922861809113,
+      "profile": -0.023645588852421556,
+      "tobit": 1.4879379074508836
+    }
+  }
+}

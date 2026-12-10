@@ -1,0 +1,12 @@
+class_raw,class_recovered,series
+smooth,smooth,35680
+smooth,erratic,8430
+erratic,erratic,3862
+intermittent,smooth,845
+erratic,smooth,464
+lumpy,erratic,297
+lumpy,smooth,234
+lumpy,lumpy,119
+intermittent,erratic,52
+intermittent,lumpy,12
+intermittent,intermittent,5

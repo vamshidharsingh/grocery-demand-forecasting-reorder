@@ -1,0 +1,20 @@
+{
+  "split": "eval",
+  "method": "profile",
+  "rows": 350000,
+  "censored_days": 198056,
+  "censored_day_share": 0.5658742857142857,
+  "capped_days": 2872,
+  "capped_day_share": 0.008205714285714285,
+  "recorded_total": 417568.5230000001,
+  "recovered_total": 516398.90894023556,
+  "hidden_demand_share": 0.23668064161109048,
+  "hidden_demand_share_on_censored_days": 0.4468260775968589,
+  "mean_recorded_clean_day": 1.2924854090980904,
+  "mean_recovered_worst_day": 1.0826738092899748,
+  "mean_recorded_worst_day": 0.02433398255567787,
+  "series_changing_demand_class": 8091,
+  "series_classified": 50000,
+  "intermittent_or_lumpy_series_raw": 3199,
+  "intermittent_or_lumpy_series_recovered": 612
+}
