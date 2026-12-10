@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv venv --python 3.12 .venv
+
+      - name: Install
+        run: uv pip install -e ".[dev]" --python .venv/bin/python
+
+      - name: Lint
+        run: |
+          .venv/bin/ruff check .
+          .venv/bin/ruff format --check .
+
+      - name: Type check
+        run: .venv/bin/mypy
+
+      # The tests build their own synthetic dataset, so CI never downloads the
+      # 115 MB of real parquet.
+      - name: Test
+        run: .venv/bin/python -m pytest tests/ -q

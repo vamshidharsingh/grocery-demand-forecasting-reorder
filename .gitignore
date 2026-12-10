@@ -1,0 +1,50 @@
+# Raw and derived data: the dataset is CC BY 4.0 but large, pull it with `fresh data pull`
+data/
+*.parquet
+
+# Models and forecast artifacts
+models/
+artifacts/
+*.joblib
+*.pkl
+*.pickle
+
+# MLflow local tracking store
+mlruns/
+mlflow.db
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.hypothesis/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local notes
+notes/
+scratch/
+*.local.*
+
+# Jupyter
+.ipynb_checkpoints/

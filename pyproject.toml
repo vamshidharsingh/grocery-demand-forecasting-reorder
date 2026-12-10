@@ -1,0 +1,77 @@
+[project]
+name = "fresh-demand"
+version = "0.1.0"
+description = "Censored-demand recovery, probabilistic forecasting and perishable reordering for fresh grocery retail"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Vamshidhar Singh" }]
+
+dependencies = [
+  "polars>=1.17",
+  "pyarrow>=18",
+  "duckdb>=1.1",
+  "pandera>=0.21",
+  "pandas>=2.2",
+  "numpy>=2.0",
+  "scipy>=1.14",
+  "lightgbm>=4.5",
+  "statsforecast>=2.0",
+  # statsforecast pulls numba/llvmlite; llvmlite stopped shipping macOS Intel
+  # wheels at 0.50, so hold it where a wheel still exists on that platform.
+  "llvmlite<0.46 ; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+  "scikit-learn>=1.5",
+  "optuna>=4.0",
+  "mlflow>=2.18",
+  # Same story as llvmlite: cryptography (an mlflow dependency) stopped
+  # shipping macOS Intel wheels after 46.0.3.
+  "cryptography<47 ; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+  "typer>=0.15",
+  "pydantic>=2.9",
+  "pydantic-settings>=2.6",
+  "pyyaml>=6.0",
+  "altair>=5.4",
+  "matplotlib>=3.9",
+  "streamlit>=1.40",
+  "fastapi>=0.115",
+  "uvicorn>=0.32",
+  "httpx>=0.27",
+  "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.3",
+  "pytest-cov>=6.0",
+  "hypothesis>=6.112",
+  "ruff>=0.8",
+  "mypy>=1.13",
+  "pre-commit>=4.0",
+]
+
+[project.scripts]
+fresh = "fresh.cli:app"
+
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["fresh"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.mypy]
+python_version = "3.11"
+files = ["fresh"]
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+no_implicit_optional = true
+warn_return_any = true
+ignore_missing_imports = true
