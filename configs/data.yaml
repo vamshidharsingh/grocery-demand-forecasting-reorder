@@ -1,0 +1,49 @@
+# Dataset source and layout.
+
+source:
+  hf_repo: Dingdong-Inc/FreshRetailNet-50K
+  revision: main
+  license: CC BY 4.0
+  citation: "arXiv:2505.16319"
+  files:
+    train: data/train.parquet
+    eval: data/eval.parquet
+
+# SHA256 of the files as pulled. Filled in by `fresh data pull --record-checksums`
+# and checked on every later pull.
+checksums:
+  eval: 1b118840664280c6b88bffc84c80ee1f54c05d911e354b7599e5da10995e960e
+  train: 6706832db892bbae4969c19d87e07975d2543d2ba7d7d4756360654785de5a3d
+
+paths:
+  raw: data/raw
+  parquet: data/parquet
+  reports: reports
+
+# The series key. Every row in the dataset is one store-product-day.
+series_key: [store_id, product_id]
+
+# The hour window stock_hour6_22_cnt actually counts, as [start, end) in local hours.
+# Verified on all 4.5M train rows: the count equals the number of out-of-stock hours
+# at indices 6..21 inclusive, a 16-hour window. The column name says "6_22" but the
+# end is exclusive, so 22 and 23 are not counted.
+trading_hours: [6, 22]
+
+# hours_stock_status uses 1 = OUT of stock, 0 = in stock. Verified: the inverted
+# reading matches the count column on only 2.2% of rows, this reading on 100%.
+stock_status_one_means: out_of_stock
+
+# About 4.8% of daily sales land outside the 6-21 window, and the hourly status is
+# just as informative there (2.8% of out-of-stock hours still record some sales,
+# against 2.9% inside the window). So recovery uses all 24 hours of status, while the
+# headline stockout rates are reported on 6-21 to match the dataset's own annotation.
+recover_hours: [0, 24]
+
+# A discount of exactly 0.0 would mean a price of zero. It appears on 16,039 train
+# rows (0.36%) and is read as missing rather than free.
+discount_missing_sentinel: 0.0
+
+# Demand classification thresholds (Syntetos-Boylan).
+demand_classes:
+  adi_cut: 1.32
+  cv2_cut: 0.49

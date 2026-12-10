@@ -1,0 +1,59 @@
+# Supply-chain parameters.
+#
+# None of these come from the dataset. FreshRetailNet-50K carries sales, stock
+# status, discount and weather, but no price, cost, on-hand inventory, lead time,
+# shelf life or case pack. Every number below is an assumption. They live here so
+# they can be changed in one place, and so the UI and README can show them as
+# assumptions rather than findings.
+#
+# Costs are relative, not currency. Sales in this dataset are multiplied by an
+# undisclosed global coefficient, so a unit is a "normalized unit" and there is no
+# honest way to attach money to it. What matters for a newsvendor order is the
+# ratio between the costs, and a ratio survives the normalization.
+
+perishability_profiles:
+  ultra_fresh:
+    shelf_life_days: 1
+    lead_time_days: 1
+  fresh:
+    shelf_life_days: 3
+    lead_time_days: 1
+  short_life:
+    shelf_life_days: 7
+    lead_time_days: 2
+  ambient:
+    shelf_life_days: 14
+    lead_time_days: 2
+
+defaults:
+  profile: fresh
+  case_pack: 1.0
+  min_order_qty: 0.0
+  # Hard cap on a single order, as a multiple of the series' mean daily demand.
+  # Stops a wild forecast turning into a wild order.
+  max_order_demand_multiple: 5.0
+  review_period_days: 1
+
+costs:
+  # Cost of one unit of demand that arrived and found an empty shelf. This is the
+  # anchor: every other cost is expressed relative to it. A stockout costs the lost
+  # gross margin plus the goodwill of a shopper who came for one thing and left
+  # without it, which in fresh is the expensive part.
+  understock: 1.0
+  # Holding cost of one unit still sellable at the end of a day. Small: one night in
+  # a chiller is cheap compared with losing the sale.
+  overstock: 0.05
+  # Cost of one unit written off at expiry. A write-off loses the cost of goods, not
+  # the retail price, so it is below the stockout cost rather than above it.
+  waste: 0.35
+  # Together these give a newsvendor critical ratio of about 0.71, so the default
+  # policy orders to roughly the 70th percentile of forecast demand. That is the
+  # single most consequential assumption in the project, which is why the UI exposes
+  # it as a slider and the simulator sweeps it across service levels.
+
+# Maps first_category_id to a perishability profile. The dataset's category ids are
+# encoded integers with no published names, so there is no way to say which id is
+# leafy greens and which is packaged bread. Left empty on purpose: every series uses
+# `defaults.profile` until a mapping can be justified. The UI exposes shelf life as a
+# slider for exactly this reason.
+category_profiles: {}
