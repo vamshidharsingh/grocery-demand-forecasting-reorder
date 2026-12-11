@@ -59,11 +59,19 @@ def apply_style() -> None:
     )
 
 
-def titled(ax: plt.Axes, title: str, xlabel: str, ylabel: str, note: str | None = None) -> None:
+def titled(
+    ax: plt.Axes,
+    title: str,
+    xlabel: str,
+    ylabel: str,
+    note: str | None = None,
+    note_y: float = -0.035,
+) -> None:
     """Every figure carries the takeaway as its title, named axes, and a caption.
 
     The caption sits under the axes so the exported PNG is self-explanatory when it
-    is dropped into the README away from its surrounding text.
+    is dropped into the README away from its surrounding text. `note_y` lowers it
+    for a chart whose legend sits under the axes too.
     """
     ax.set_title(title, color=INK)
     ax.set_xlabel(xlabel)
@@ -71,7 +79,7 @@ def titled(ax: plt.Axes, title: str, xlabel: str, ylabel: str, note: str | None 
     if note:
         ax.figure.text(
             0.0,
-            -0.035,
+            note_y,
             note,
             ha="left",
             va="top",

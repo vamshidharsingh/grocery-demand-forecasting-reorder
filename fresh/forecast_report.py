@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 import polars as pl
+from matplotlib.patches import Patch
 
 from fresh import backtest, charts, logs
 from fresh.config import DataConfig, data_config
@@ -40,6 +41,25 @@ MODEL_ORDER = (
     "lgbm_recovered_conformal",
 )
 ABLATION = ("lgbm_raw", "lgbm_recovered")
+# Colour marks which column a model was trained on, never whether it did well.
+# Green-for-good and red-for-bad are used elsewhere in this project for outcomes;
+# using them here would say the recorded-sales arm is the bad one, and on in-stock
+# days it is the better one. Grey is for the rules of thumb.
+BASELINE_COLOUR = charts.MUTED
+RAW_COLOUR = "#1d4ed8"
+RECOVERED_COLOUR = charts.ACCENT
+TRAINED_ON = {
+    "lgbm_raw": "Trained on recorded sales",
+    "lgbm_recovered": "Trained on recovered demand",
+}
+
+
+def _colour(model: str) -> str:
+    if model.startswith(("seasonal", "moving", "ets", "tsb")):
+        return BASELINE_COLOUR
+    return RAW_COLOUR if "raw" in model else RECOVERED_COLOUR
+
+
 CLASS_ORDER = ("smooth", "erratic", "intermittent", "lumpy", "too_sparse")
 
 # Metrics that are a ratio of two sums, so they pool through those sums.
@@ -77,6 +97,15 @@ def pool(scored: pl.DataFrame, by: tuple[str, ...] = ("model",)) -> pl.DataFrame
     return scored.group_by(by).agg(aggregations).sort(list(by))
 
 
+def _share(fraction: float) -> str:
+    """A fraction as words where they read better than a number: a third, not 33%."""
+    words = {2: "half", 3: "a third", 4: "a quarter", 5: "a fifth"}
+    for denominator, word in words.items():
+        if abs(fraction - 1 / denominator) < 0.02:
+            return word
+    return f"{fraction * 100:.0f}%"
+
+
 def _ordered(frame: pl.DataFrame, column: str, order: tuple[str, ...]) -> list[str]:
     present = set(frame[column].to_list())
     return [name for name in order if name in present]
@@ -97,14 +126,7 @@ def _plot_model_comparison(pooled: pl.DataFrame, split: str, out: Path) -> Path:
     wape = [_value(pooled, m, "wape") * 100 for m in models]
     bias = [_value(pooled, m, "bias") * 100 for m in models]
     labels = [MODEL_LABELS[m] for m in models]
-    colours = [
-        charts.MUTED
-        if m.startswith(("seasonal", "moving"))
-        else charts.BAD
-        if "raw" in m
-        else charts.ACCENT
-        for m in models
-    ]
+    colours = [_colour(m) for m in models]
 
     fig, axes = plt.subplots(1, 2, figsize=(11.4, 4.8), sharey=True)
     positions = np.arange(len(models), dtype=float)
@@ -131,17 +153,33 @@ def _plot_model_comparison(pooled: pl.DataFrame, split: str, out: Path) -> Path:
                 color=charts.MUTED,
             )
     axes[1].axvline(0, color=charts.INK, linewidth=1.2)
+    axes[1].tick_params(axis="y", length=0)
     span = max(abs(min(bias)), abs(max(bias))) * 1.45
     axes[1].set_xlim(-span, span)
     axes[0].set_xlim(0, max(wape) * 1.18)
 
+    handles = [
+        Patch(facecolor=BASELINE_COLOUR, label="Rule of thumb, no model"),
+        Patch(facecolor=RAW_COLOUR, label=TRAINED_ON["lgbm_raw"]),
+        Patch(facecolor=RECOVERED_COLOUR, label=TRAINED_ON["lgbm_recovered"]),
+    ]
+    # Below the axes, not inside them: in the panel it sat on top of a data label.
+    fig.legend(
+        handles=handles,
+        loc="upper center",
+        bbox_to_anchor=(0.5, 0.015),
+        ncol=3,
+        fontsize=9,
+        frameon=False,
+    )
+
     best = min(models, key=lambda m: _value(pooled, m, "wape"))
     best_wape = _value(pooled, best, "wape") * 100
     naive = _value(pooled, "seasonal_naive", "wape") * 100
-    better = (naive - best_wape) / naive * 100
+    better = (naive - best_wape) / naive
     fig.suptitle(
-        f"One model across all series beats the weekday rule of thumb by "
-        f"{better:.0f}%, cutting the error from {naive:.1f}% to {best_wape:.1f}%",
+        f"One model across all 50,000 series cuts the error of the weekday rule of "
+        f"thumb by {_share(better)}, from {naive:.1f}% to {best_wape:.1f}%",
         x=0.0,
         ha="left",
         fontsize=12.5,
@@ -150,7 +188,7 @@ def _plot_model_comparison(pooled: pl.DataFrame, split: str, out: Path) -> Path:
     )
     fig.text(
         0.0,
-        -0.04,
+        -0.075,
         f"{int(as_float(pooled['folds'].max()))} rolling weeks, "
         f"{int(as_float(pooled['days'].max())):,} store-product-days, scored on days that "
         "were fully in stock, where recorded sales and recovered demand are the same "
@@ -186,7 +224,7 @@ def _plot_ablation(in_stock: pl.DataFrame, censored: pl.DataFrame, split: str, o
             [0, 1],
             values,
             width=0.56,
-            color=[charts.BAD, charts.ACCENT],
+            color=[RAW_COLOUR, RECOVERED_COLOUR],
         )
         for bar, value in zip(bars, values, strict=True):
             ax.annotate(
@@ -200,6 +238,7 @@ def _plot_ablation(in_stock: pl.DataFrame, censored: pl.DataFrame, split: str, o
             )
         ax.set_xticks([0, 1])
         ax.set_xticklabels(["Trained on\nrecorded sales", "Trained on\nrecovered demand"])
+        ax.tick_params(axis="x", length=0)
         ax.set_title(
             f"{title}\n{int(as_float(table['days'].max())):,} days",
             fontsize=10.5,
@@ -267,8 +306,8 @@ def _plot_ablation_by_class(by_class: pl.DataFrame, split: str, out: Path) -> Pa
             positions + (index - 0.5) * width,
             values,
             width=width * 0.92,
-            color=charts.BAD if "raw" in model else charts.ACCENT,
-            label=MODEL_LABELS[model],
+            color=_colour(model),
+            label=TRAINED_ON[model],
         )
         for bar, value in zip(bars, values, strict=True):
             ax.annotate(
@@ -311,8 +350,8 @@ def _plot_ablation_by_class(by_class: pl.DataFrame, split: str, out: Path) -> Pa
             "Scored on days a stockout touched, which is where the two training columns "
             "disagree. Smooth series sell steadily and are the bulk of the estate; lumpy "
             "and intermittent ones sell rarely and in bursts, so their percentage errors "
-            "are large whatever the model does. A positive gap means the recovered-demand "
-            "model was closer."
+            "are large whatever the model does. The green bar sitting lower means the "
+            "recovered-demand model was the closer of the two."
         ),
     )
     return charts.save(fig, out / f"forecast_ablation_by_class_{split}.png")
@@ -341,7 +380,7 @@ def _plot_calibration(pooled: pl.DataFrame, split: str, out: Path) -> Path:
         m for m in ("lgbm_recovered", "lgbm_recovered_conformal") if m in set(pooled["model"])
     ]
     for model, colour, marker in zip(
-        shown, (charts.ACCENT, charts.WARN), ("o", "s"), strict=False
+        shown, (RECOVERED_COLOUR, charts.WARN), ("s", "o"), strict=False
     ):
         actual = [_value(pooled, model, f"below_{quantile_column(q)}") * 100 for q in QUANTILES]
         ax.plot(
@@ -384,37 +423,53 @@ def _plot_calibration(pooled: pl.DataFrame, split: str, out: Path) -> Path:
 
 
 def _plot_by_horizon(by_horizon: pl.DataFrame, split: str, out: Path) -> Path:
+    """Error per day ahead, for the four models that differ from each other.
+
+    The calibrated variants are left off: they track their plain versions closely
+    enough that six lines on one chart hid the shape rather than showing it, and
+    calibration has a chart of its own.
+    """
     import matplotlib.pyplot as plt
 
-    fig, ax = plt.subplots(figsize=(8.2, 4.4))
-    models = _ordered(by_horizon, "model", MODEL_ORDER)
-    palette = {
-        "seasonal_naive": charts.MUTED,
-        "moving_average": "#1d4ed8",
-        "lgbm_raw": charts.BAD,
-        "lgbm_raw_conformal": "#f59e0b",
-        "lgbm_recovered": charts.ACCENT,
-        "lgbm_recovered_conformal": charts.WARN,
-    }
-    for model in models:
+    styles = (
+        ("seasonal_naive", BASELINE_COLOUR, ":", "x"),
+        ("moving_average", BASELINE_COLOUR, "-", "^"),
+        ("lgbm_raw", RAW_COLOUR, "-", "s"),
+        ("lgbm_recovered", RECOVERED_COLOUR, "-", "o"),
+    )
+    present = set(by_horizon["model"].to_list())
+
+    fig, ax = plt.subplots(figsize=(8.2, 4.6))
+    for model, colour, line, marker in styles:
+        if model not in present:
+            continue
         part = by_horizon.filter(pl.col("model") == model).sort("horizon")
         ax.plot(
             part["horizon"].to_list(),
-            [v * 100 for v in part["wape"].to_list()],
-            color=palette.get(model, charts.MUTED),
-            marker="o",
-            markersize=4,
+            [as_float(v) * 100 for v in part["wape"].to_list()],
+            color=colour,
+            linestyle=line,
+            marker=marker,
+            markersize=5,
             linewidth=2.0,
             label=MODEL_LABELS[model],
         )
     ax.set_xticks(list(range(1, 8)))
-    ax.legend(loc="upper left", ncol=2, fontsize=8.5)
+    # Below the axes: inside, the legend covered the baselines it was labelling.
+    fig.legend(
+        loc="upper center",
+        bbox_to_anchor=(0.5, 0.015),
+        ncol=4,
+        fontsize=8.5,
+        frameon=False,
+    )
+
     best = by_horizon.filter(pl.col("model") == "lgbm_recovered").sort("horizon")
     values = [as_float(v) * 100 for v in best["wape"].to_list()]
     peak = int(as_float(best["horizon"][int(np.argmax(values))]))
     charts.titled(
         ax,
-        f"Error does not simply grow with distance: every model is worst {peak} days out, not 7",
+        f"Error does not simply grow with distance: the models are worst {peak} days out, not 7",
         "Days ahead being forecast",
         "Weighted absolute percentage error (%)",
         note=(
@@ -426,6 +481,7 @@ def _plot_by_horizon(by_horizon: pl.DataFrame, split: str, out: Path) -> Path:
             "history does not allow at three non-overlapping folds. The reorder engine "
             "should read the horizon matching its lead time rather than an average."
         ),
+        note_y=-0.075,
     )
     return charts.save(fig, out / f"forecast_wape_by_horizon_{split}.png")
 
@@ -463,13 +519,18 @@ def _plot_importance(importance: pl.DataFrame, split: str, out: Path, top: int =
         "on_discount": "Any discount that day",
         "first_category_id": "Product category",
         "second_category_id": "Product sub-category",
+        "lag_1": "Demand yesterday",
+        "lag_14": "Demand a fortnight ago",
+        "lag_21": "Demand three weeks ago",
+        "lag_28": "Demand four weeks ago",
     }
+    pretty.update({f"lag_{n}": f"Demand {n} days ago" for n in range(2, 8)})
     labels = [pretty.get(name, name.replace("_", " ")) for name in shown["feature"]]
     shares = [v * 100 for v in shown["share"].to_list()]
 
     fig, ax = plt.subplots(figsize=(8.2, 5.0))
     positions = np.arange(len(labels), dtype=float)
-    ax.barh(positions, shares, color=charts.ACCENT, height=0.7)
+    ax.barh(positions, shares, color=RECOVERED_COLOUR, height=0.7)
     ax.set_yticks(positions)
     ax.set_yticklabels(labels)
     ax.invert_yaxis()
@@ -486,17 +547,29 @@ def _plot_importance(importance: pl.DataFrame, split: str, out: Path, top: int =
         )
     ax.set_xlim(0, max(shares) * 1.2)
     top_three = sum(shares[:3])
+    stockout_features = [
+        label
+        for name, label in zip(shown["feature"], labels, strict=True)
+        if name.startswith(("oos_", "censored_"))
+    ]
+    stockout_note = (
+        f"Features built from the stockout history reach the list "
+        f"({stockout_features[0].lower()}): the model is reading how much of a series' "
+        "recent demand was recovered rather than observed."
+        if stockout_features
+        else "No feature built from the stockout history reaches this list. The "
+        "recovery shows up inside the demand numbers themselves rather than as a "
+        "separate signal the model picks out."
+    )
     charts.titled(
         ax,
         f"The model runs on recent demand: the top three features carry {top_three:.0f}% of it",
         "Share of the model's total split gain (%)",
-        "Feature",
+        f"Top {len(labels)} of {importance.height} features",
         note=(
-            "Gain importance of the median model, which is the one read as a point "
-            "forecast. Gain says where the trees found their splits worthwhile, not what "
-            "causes demand. Features derived from the stockout history are in the list "
-            "because a series whose shelf keeps emptying has had its recent demand "
-            "recovered rather than observed."
+            "Gain importance of the middle-quantile model, the one read as the point "
+            "forecast. Gain says where the trees found a split worth making, not what "
+            f"causes demand. {stockout_note}"
         ),
     )
     return charts.save(fig, out / f"forecast_feature_importance_{split}.png")
