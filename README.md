@@ -53,7 +53,7 @@ run, because nothing downstream would look wrong if they drifted.
 
 | Phase | What it does | Status |
 |---|---|---|
-| 1. Data contract and exploration | Checksummed download, curated parquet, 15-rule contract, exploration figures, demand classification | Done |
+| 1. Data contract and exploration | Checksummed download, curated parquet, 12-rule contract, exploration figures, demand classification | Done |
 | 2. Demand recovery | Intraday-profile and censored-likelihood methods, chosen by a masking test | Done |
 | 3. Probabilistic forecasting | Baselines, LightGBM quantile model, conformal intervals, rolling-origin backtest | Next |
 | 4. Reorder engine | Newsvendor critical ratio, FIFO age batches, lead time, case packs | |
