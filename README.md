@@ -3,10 +3,11 @@
 Recovers the grocery demand that stockouts hide, forecasts it as a range rather than
 a single number, and turns that into daily reorder quantities for perishable goods.
 
-> **Status: Phase 2 of 8 complete** — data contract, verification, exploration and
-> demand recovery. Forecasting, the reorder engine, the stock simulator, the API and
-> the dashboard follow. This README carries only numbers produced by a run, so the
-> headline business result appears once the simulator has produced one.
+> **Status: Phase 3 of 8 complete** — data contract, verification, exploration,
+> demand recovery and probabilistic forecasting. The reorder engine, the stock
+> simulator, the API and the dashboard follow. This README carries only numbers
+> produced by a run, so the headline business result appears once the simulator has
+> produced one.
 
 ## The problem
 
@@ -55,8 +56,8 @@ run, because nothing downstream would look wrong if they drifted.
 |---|---|---|
 | 1. Data contract and exploration | Checksummed download, curated parquet, 12-rule contract, exploration figures, demand classification | Done |
 | 2. Demand recovery | Intraday-profile and censored-likelihood methods, chosen by a masking test | Done |
-| 3. Probabilistic forecasting | Baselines, LightGBM quantile model, conformal intervals, rolling-origin backtest | Next |
-| 4. Reorder engine | Newsvendor critical ratio, FIFO age batches, lead time, case packs | |
+| 3. Probabilistic forecasting | Baselines, LightGBM quantile model, conformal intervals, rolling-origin backtest, the recovery ablation | Done |
+| 4. Reorder engine | Newsvendor critical ratio, FIFO age batches, lead time, case packs | Next |
 | 5. Inventory simulator | Four policies on one demand stream, waste against fill rate | |
 | 6. Tuning | Optuna on simulated cost, tracked in MLflow | |
 | 7. API and dashboard | FastAPI plus a Streamlit dashboard | |
@@ -125,8 +126,8 @@ stockout touched**.*
 *Phase 1 classified 1,564 series (3.1%) as intermittent or lumpy on raw sales. On
 recovered demand that falls to 136 series (0.3%), and the intermittent class alone
 drops from 914 to 5. Most of the apparent intermittency was stockouts, not demand.
-Croston and TSB are built in Phase 3 for completeness, but the effort goes into the
-global quantile model.*
+Croston and TSB are built in Phase 3 anyway, as a standing check; the global quantile
+model beats both, and the numbers are below.*
 
 ### What recovery cannot do
 
@@ -135,6 +136,79 @@ those days fall back to the series' own fully stocked level; the masking test
 measures that case directly at 43.6% error. The test days are also quieter than the
 days recovery is used on, because only fully in-stock days can be masked. These
 numbers rank the methods; they do not estimate production error.
+
+## Forecasting the next seven days
+
+One LightGBM model per quantile, trained across all 50,000 series at once, forecasts
+days 1 to 7 from any origin. Scored on three non-overlapping weeks inside the
+training split, each fitted and calibrated only on data from before the week it is
+graded on.
+
+![Weighted absolute percentage error and bias for six forecasters on days that stayed in stock. The global model trained on recorded sales scores 33.3% against 49.5% for the same-weekday baseline.](reports/figures/forecast_model_comparison_backtest.png)
+
+*One model across all series cuts the error of the weekday rule of thumb by a third,
+from 49.5% to 33.3%. Both baselines run high because a week-old reading of a series
+is a poor guide to it. 436,111 store-product-days over three rolling weeks.*
+
+Per-series statistical models were given their home ground and lost on it:
+
+| On the series it was designed for | Pinball loss | WAPE |
+|---|---|---|
+| Global quantile model | **0.1211** | **51.7%** |
+| ETS, one model per series | 0.1690 | 75.5% |
+| Global quantile model | **0.1189** | **90.2%** |
+| TSB, one model per series | 0.1873 | 150.3% |
+
+*Top pair: 398 series with enough history for ETS. Bottom pair: 133 intermittent or
+lumpy series, the kind TSB exists for. Ninety days of history per series is not
+enough to fit a model to each one; borrowing across 50,000 of them is.*
+
+### Does recovering demand actually make the forecast better?
+
+This is the question the project is built around, so it was run as a controlled
+ablation: the same model, the same features, the same settings, changing only
+whether it learned from the sales the tills recorded or from the demand recovered
+behind the stockouts. Both are graded against the same truth.
+
+![Weighted absolute percentage error for the two models, split by whether the shelf stayed full. On days the shelf ran empty the recovered-demand model scores 36.9% against 40.8%; on days it stayed full it scores 35.8% against 33.3%.](reports/figures/forecast_ablation_backtest.png)
+
+*The answer splits, and the split is the finding. On the 613,889 days a stockout
+touched — the days a reorder decision is actually about — recovering demand cuts the
+error from 40.8% to 36.9%. On the 436,111 days the shelf stayed full it costs 2.5
+points.*
+
+**Why it goes the other way on the quiet days.** Days that run out are busier days:
+on the evaluation week, demand averages 1.29 per series-day on days that stayed in
+stock and 1.62 on days a stockout touched. The model cannot know in advance which
+days will run out, so its forecast is nearly flat across the two. Grading only on
+in-stock days therefore grades on a sample selected for low demand, which flatters a
+model trained to under-shoot. Neither subset on its own answers the business
+question; Phase 5's simulator prices both kinds of error in money.
+
+![Weighted absolute percentage error by demand class on days a stockout touched, for the two models. The recovered-demand model is lower on all four classes.](reports/figures/forecast_ablation_by_class_backtest.png)
+
+*On the days that matter, recovery wins on every class of series: smooth 37% to 33%,
+erratic 56% to 52%, intermittent 46% to 40%, lumpy 76% to 72%. Full reasoning, the
+evaluation-week figures and the two methods that were measured and dropped are in
+[ADR 0007](docs/decisions/0007-one-global-quantile-model-and-what-the-ablation-really-says.md).*
+
+### A range, not a single number
+
+![Nominal against actual coverage for five quantiles, before and after conformal calibration. The 80% interval moves from 77.8% to 81.7% coverage.](reports/figures/forecast_calibration_backtest.png)
+
+*A reorder policy orders to a service level, so the quantiles have to mean what they
+say. Conformal calibration brings the 80% interval from 77.8% to 81.7% coverage. It
+does not fix the low quantiles: demand that is zero on most days has no meaningful
+10th percentile, and an additive offset cannot invent one.*
+
+### Two things that were tried and dropped
+
+Hierarchical reconciliation (MinT) made the series forecasts and the store-category
+totals agree — the gap between the two levels fell from 9.3% to 0.002% — but it did
+not make either more accurate, costing 1.6 points on in-stock days to gain 1.0 on
+stockout days. It is not in the pipeline. `fresh reconcile` re-runs the comparison.
+ETS and TSB are scored every run on their own subsets as a standing check, and are
+not used to forecast.
 
 ## Run it
 
@@ -147,7 +221,7 @@ make all
 ```
 
 `make all` goes from a clean checkout to the reports: install, download, prepare,
-validate, explore, lint, type check, test. The download is 115 MB and the full
+validate, explore, recover, backtest, train, lint, type check, test. The download is 115 MB and the full
 pipeline fits in 16 GB of RAM.
 
 Individual steps:
@@ -172,6 +246,19 @@ Individual steps:
 .venv/bin/fresh recover --split all
 ```
 
+```bash
+.venv/bin/fresh backtest --folds 3
+```
+
+```bash
+.venv/bin/fresh train
+```
+
+`fresh backtest` scores every forecaster on rolling weeks inside the training split
+and takes about 20 minutes. `fresh train` fits on the full training split and scores
+the held-out week once. Add `--no-slow-models` to skip ETS and TSB, which fit one
+model per series.
+
 ## Project structure
 
 ```
@@ -184,6 +271,12 @@ fresh/
   recover.py     The two demand recoverers, fit and transform
   masking.py     The masking test that chooses between them
   recover_report.py  Runs recovery end to end and writes its figures
+  features.py    One row per series, origin and horizon. Nothing from after the origin
+  forecast.py    Baselines, ETS, TSB, the global quantile model, conformal offsets
+  metrics.py     WAPE, MASE, bias, pinball loss and coverage, in one place
+  backtest.py    Rolling-origin folds, the ablation, and the one evaluation run
+  reconcile.py   MinT reconciliation. Measured, not adopted. See ADR 0007
+  forecast_report.py Pools the folds and writes the forecasting figures
   eda.py         Exploration figures and tables
   charts.py      Shared figure style
   cli.py         The `fresh` command line
@@ -197,7 +290,7 @@ reports/
   validation/    The data contract's output
   figures/       Figures used here and in the dashboard
   tables/        Numbers behind the figures, as CSV and JSON
-tests/           67 tests on a synthetic fixture, so CI never downloads the dataset
+tests/           90 tests on a synthetic fixture, so CI never downloads the dataset
 ```
 
 ## Data
