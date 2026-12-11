@@ -6,7 +6,7 @@ FRESH := .venv/bin/fresh
 UV := uv
 
 .DEFAULT_GOAL := help
-.PHONY: help venv install data validate eda recover lint typecheck test check all clean
+.PHONY: help venv install data validate eda recover backtest train lint typecheck test check all clean
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -31,6 +31,12 @@ eda: ## Write the exploration figures and tables
 recover: ## Recover censored demand and write the Phase 2 figures
 	$(FRESH) recover --split all
 
+backtest: ## Score every forecaster on rolling origins inside the training split
+	$(FRESH) backtest --folds 3
+
+train: ## Fit on the full training split and score the evaluation week, once
+	$(FRESH) train
+
 lint: ## Lint and check formatting
 	.venv/bin/ruff check .
 	.venv/bin/ruff format --check .
@@ -43,7 +49,7 @@ test: ## Run the test suite on the synthetic fixture
 
 check: lint typecheck test ## Everything CI runs
 
-all: install data validate eda recover check ## Rebuild everything from raw data
+all: install data validate eda recover backtest train check ## Rebuild everything from raw data
 
 clean: ## Remove derived data and reports, keeping the raw download
 	rm -rf data/parquet reports/figures reports/tables reports/validation

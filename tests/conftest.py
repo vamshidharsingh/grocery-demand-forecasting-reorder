@@ -176,3 +176,50 @@ def fixture_config(tmp_path: Path) -> DataConfig:
             masking_days_per_series=2,
         ),
     )
+
+
+@pytest.fixture
+def forecast_config(tmp_path: Path) -> DataConfig:
+    """A fixture long enough to backtest on, already recovered and classified.
+
+    Phase 3 reaches 28 days back for its features and scores three non-overlapping
+    weeks, so the 14-day fixture the earlier phases use is too short to stand at an
+    origin at all. 70 training days is the shortest that gives three real folds.
+    """
+    raw, parquet, reports = tmp_path / "raw", tmp_path / "parquet", tmp_path / "reports"
+    build_raw(raw / "train.parquet", days=70)
+    build_raw(raw / "eval.parquet", days=7, start=date(2024, 4, 1) + timedelta(days=70))
+    config = DataConfig(
+        source=SourceConfig(
+            hf_repo="fixture/none",
+            revision="main",
+            license="CC BY 4.0",
+            citation="fixture",
+            files={"train": "train.parquet", "eval": "eval.parquet"},
+        ),
+        checksums={},
+        paths=PathsConfig(raw=raw, parquet=parquet, reports=reports),
+        series_key=["store_id", "product_id"],
+        trading_hours=(6, 22),
+        recover_hours=(0, 24),
+        demand_classes=DemandClassConfig(),
+        recovery=RecoveryConfig(
+            tobit_min_uncensored=5,
+            masking_series_per_class=4,
+            masking_days_per_series=2,
+        ),
+    )
+
+    from fresh.classify import classify
+    from fresh.prepare import build_all
+    from fresh.recover_report import recover_split, scan_recovered
+
+    build_all(config)
+    tables = reports / "tables"
+    tables.mkdir(parents=True, exist_ok=True)
+    for split in config.source.files:
+        recover_split(split, "profile", config)
+        classify(scan_recovered(split, config), "demand_recovered", config).write_parquet(
+            tables / f"demand_classes_recovered_{split}.parquet"
+        )
+    return config

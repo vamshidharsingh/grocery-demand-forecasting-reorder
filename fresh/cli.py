@@ -141,6 +141,50 @@ def recover_cmd(
             typer.echo(f"{key}: {path}")
 
 
+FoldsOption = Annotated[int, typer.Option("--folds", help="Rolling-origin folds to score.")]
+SlowOption = Annotated[
+    bool,
+    typer.Option(
+        "--slow-models/--no-slow-models",
+        help="Include ETS and TSB, which fit one model per series.",
+    ),
+]
+
+
+@app.command("backtest")
+def backtest_cmd(folds: FoldsOption = 3, slow_models: SlowOption = True) -> None:
+    """Score every forecaster on rolling origins inside the training split."""
+    from fresh.forecast_report import run_backtest
+
+    result = run_backtest(folds=folds, with_slow_models=slow_models)
+    for key, path in result.items():
+        typer.echo(f"{key}: {path}")
+
+
+@app.command("train")
+def train_cmd(slow_models: SlowOption = True) -> None:
+    """Fit on the full training split and score the 7-day evaluation week, once."""
+    from fresh.forecast_report import run_final
+
+    result = run_final(with_slow_models=slow_models)
+    for key, path in result.items():
+        typer.echo(f"{key}: {path}")
+
+
+@app.command("reconcile")
+def reconcile_cmd() -> None:
+    """Measure hierarchical reconciliation against leaving the forecasts alone."""
+    from fresh.config import data_config
+    from fresh.reconcile import experiment
+
+    config = data_config()
+    scored = experiment(config)
+    out = config.paths.reports / "tables" / "reconciliation_check.csv"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    scored.write_csv(out)
+    typer.echo(f"reconciliation check: {out}")
+
+
 @app.callback()
 def main(
     log_level: Annotated[
