@@ -3,8 +3,8 @@
 Recovers the grocery demand that stockouts hide, forecasts it as a range rather than
 a single number, and turns that into daily reorder quantities for perishable goods.
 
-> **Status: Phase 3 of 8 complete** — data contract, verification, exploration,
-> demand recovery and probabilistic forecasting. The reorder engine, the stock
+> **Status: Phase 4 of 8 complete** — data contract, verification, exploration,
+> demand recovery, probabilistic forecasting and the reorder engine. The stock
 > simulator, the API and the dashboard follow. This README carries only numbers
 > produced by a run, so the headline business result appears once the simulator has
 > produced one.
@@ -57,8 +57,8 @@ run, because nothing downstream would look wrong if they drifted.
 | 1. Data contract and exploration | Checksummed download, curated parquet, 12-rule contract, exploration figures, demand classification | Done |
 | 2. Demand recovery | Intraday-profile and censored-likelihood methods, chosen by a masking test | Done |
 | 3. Probabilistic forecasting | Baselines, LightGBM quantile model, conformal intervals, rolling-origin backtest, the recovery ablation | Done |
-| 4. Reorder engine | Newsvendor critical ratio, FIFO age batches, lead time, case packs | Next |
-| 5. Inventory simulator | Four policies on one demand stream, waste against fill rate | |
+| 4. Reorder engine | Newsvendor critical ratio, FIFO age batches, lead time, case packs | Done |
+| 5. Inventory simulator | Four policies on one demand stream, waste against fill rate | Next |
 | 6. Tuning | Optuna on simulated cost, tracked in MLflow | |
 | 7. API and dashboard | FastAPI plus a Streamlit dashboard | |
 | 8. Deployment | Precomputed demo slice, Docker image, live URL | |
@@ -210,6 +210,60 @@ stockout days. It is not in the pipeline. `fresh reconcile` re-runs the comparis
 ETS and TSB are scored every run on their own subsets as a standing check, and are
 not used to forecast.
 
+## Turning a forecast into an order
+
+A forecast is five numbers a day. An order is one. Choosing it is a newsvendor
+problem: a shopper who finds an empty shelf costs more than a unit held overnight,
+but on fresh food a unit held too long is thrown away. The quantile to order up to is
+`Cu / (Cu + Co)`, and the overage cost carries the chance that a surplus unit never
+sells at all.
+
+![The newsvendor ordering quantile against the demand still expected after the days an order covers. It rises from the 71st percentile at no remaining demand to the 95th, with the four shelf-life profiles marked.](reports/figures/reorder_ordering_quantile.png)
+
+*Shelf life is what moves the order. One-day stock has no second chance, so a surplus
+unit is a write-off and the policy orders to the **71st percentile**. Week-long stock
+can be sold tomorrow, so the only cost left is a night in the chiller and the policy
+orders to the **95th**. The default 3-day profile lands at the 85th. Across the
+50,000 series the quantile actually asked for ranges from 0.723 to 0.952, median
+0.827.*
+
+Every recommendation carries the reasoning, not just the number, because a quantity a
+store manager cannot question is a quantity they will ignore.
+
+![A four-step breakdown of one order: forecast demand 1.82 units, raised to 2.56 at the 84th percentile, reduced to 1.65 by stock already held, then rounded up to 2.00 units.](reports/figures/reorder_order_waterfall.png)
+
+*Forecast, service level, what is already in the store, and the rounding — each step
+is a field on the recommendation, so the dashboard can show the whole chain.
+`fresh reorder --series N` prints the same chain as a sentence for any store-product.
+The opening stock here is an illustration at half the forecast: there is no inventory
+in the dataset to read, and on an empty shelf the third step would do nothing.*
+
+### The case pack decides more than the forecast does
+
+![Left, the distribution of one day's orders across 50,000 store-products, median 3 units. Right, the share of orders settled by each rule: 94.1% by rounding to a whole case and 5.9% by the order cap.](reports/figures/reorder_binding_constraints.png)
+
+*Running the policy over every series for one day: mean forecast demand over the
+window is 2.27 units, the newsvendor quantile raises the target to 3.19, and rounding
+up to a whole case takes the order to 3.63. **94.1% of orders are settled by the case
+pack and none by the forecast's own number.** A pack of 1.0 normalized unit is about
+a day of demand for the median series, so the rounding rule moves more than the
+quantile does. That is an assumption from `configs/supply.yaml`, not a finding about
+groceries, and Phase 5 has to sweep it rather than take it as given.*
+
+The policy behaves like an order-up-to rule should. Re-run with the same forecast and
+a fuller shelf, and the orders fall away: at stock equal to the forecast the mean
+order is 1.37 units, at one and a half times it 81.7% of series order nothing, and at
+twice it 99.2% do.
+
+### What this phase does not claim
+
+No fill rate, no waste percentage, no cost. The dataset carries no inventory, so
+measuring those needs a simulated shelf and a starting position that would have to be
+invented — and inventing one here would quietly decide the result Phase 5 exists to
+measure. Every supply parameter is an assumption in one file, and the dashboard
+exposes the consequential ones as sliders. Full reasoning in
+[ADR 0008](docs/decisions/0008-how-a-forecast-becomes-an-order.md).
+
 ## Run it
 
 ```bash
@@ -221,7 +275,7 @@ make all
 ```
 
 `make all` goes from a clean checkout to the reports: install, download, prepare,
-validate, explore, recover, backtest, train, lint, type check, test. The download is 115 MB and the full
+validate, explore, recover, backtest, train, reorder, lint, type check, test. The download is 115 MB and the full
 pipeline fits in 16 GB of RAM.
 
 Individual steps:
@@ -254,10 +308,15 @@ Individual steps:
 .venv/bin/fresh train
 ```
 
+```bash
+.venv/bin/fresh reorder --split eval
+```
+
 `fresh backtest` scores every forecaster on rolling weeks inside the training split
 and takes about 20 minutes. `fresh train` fits on the full training split and scores
 the held-out week once. Add `--no-slow-models` to skip ETS and TSB, which fit one
-model per series.
+model per series. `fresh reorder` turns a forecast set into orders in a few seconds,
+and `fresh reorder --series N` explains one store-product's order in a sentence.
 
 ## Project structure
 
@@ -277,6 +336,8 @@ fresh/
   backtest.py    Rolling-origin folds, the ablation, and the one evaluation run
   reconcile.py   MinT reconciliation. Measured, not adopted. See ADR 0007
   forecast_report.py Pools the folds and writes the forecasting figures
+  reorder.py     The newsvendor policy, the supply rules and FIFO stock batches
+  reorder_report.py  Runs the policy over a forecast set and writes its figures
   eda.py         Exploration figures and tables
   charts.py      Shared figure style
   cli.py         The `fresh` command line
@@ -290,7 +351,7 @@ reports/
   validation/    The data contract's output
   figures/       Figures used here and in the dashboard
   tables/        Numbers behind the figures, as CSV and JSON
-tests/           90 tests on a synthetic fixture, so CI never downloads the dataset
+tests/           133 tests on a synthetic fixture, so CI never downloads the dataset
 ```
 
 ## Data
@@ -322,6 +383,12 @@ Streamlit, typer, pydantic. Tooling: uv, ruff, mypy, pytest, GitHub Actions.
 - **Substitution is not modelled.** A shopper who cannot find one product may buy
   another; this data cannot see that, so recovered demand slightly overstates what a
   store would truly have sold.
+- **The case pack dominates the order.** At the configured pack of 1.0 normalized
+  unit, rounding settles 94.1% of orders, so the newsvendor quantile is the smaller
+  influence on the quantity. Phase 5 sweeps the pack rather than assuming it.
+- **No fill rate or waste figure yet.** Those need a simulated shelf with a starting
+  position, which the dataset does not provide. Phase 5 builds one and states what
+  it assumes.
 
 ## Author
 
