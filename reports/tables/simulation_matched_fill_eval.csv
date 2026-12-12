@@ -1,0 +1,25 @@
+policy,label,fill_rate,waste_rate
+last_week,Order last week's sales,0.95,0.07546906996918276
+last_week,Order last week's sales,0.96,0.09696186294779079
+last_week,Order last week's sales,0.97,0.14701770132452108
+last_week,Order last week's sales,0.98,
+last_week,Order last week's sales,0.985,
+last_week,Order last week's sales,0.99,
+mean_plus_safety,Average forecast plus safety stock,0.95,0.01228011159554735
+mean_plus_safety,Average forecast plus safety stock,0.96,0.015410523466761274
+mean_plus_safety,Average forecast plus safety stock,0.97,0.018751136768189167
+mean_plus_safety,Average forecast plus safety stock,0.98,0.02759605304228716
+mean_plus_safety,Average forecast plus safety stock,0.985,0.03704139316579173
+mean_plus_safety,Average forecast plus safety stock,0.99,0.0547195295239543
+newsvendor_raw,Newsvendor on recorded sales,0.95,0.013679293054499045
+newsvendor_raw,Newsvendor on recorded sales,0.96,0.017258529567948776
+newsvendor_raw,Newsvendor on recorded sales,0.97,0.022884673687149453
+newsvendor_raw,Newsvendor on recorded sales,0.98,0.03314092933616587
+newsvendor_raw,Newsvendor on recorded sales,0.985,0.04264385635237494
+newsvendor_raw,Newsvendor on recorded sales,0.99,0.05883726631081223
+newsvendor_recovered,Newsvendor on recovered demand,0.95,
+newsvendor_recovered,Newsvendor on recovered demand,0.96,0.013780065217144682
+newsvendor_recovered,Newsvendor on recovered demand,0.97,0.018793490922977232
+newsvendor_recovered,Newsvendor on recovered demand,0.98,0.027546497211533988
+newsvendor_recovered,Newsvendor on recovered demand,0.985,0.03526140681131033
+newsvendor_recovered,Newsvendor on recovered demand,0.99,0.04629612120933539

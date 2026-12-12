@@ -1,0 +1,189 @@
+{
+  "split": "eval",
+  "series": 50000,
+  "days": 5,
+  "first_day": "2024-06-26",
+  "last_day": "2024-06-30",
+  "total_demand_units": 379862.0544350627,
+  "plan": {
+    "shelf_life_days": 3,
+    "lead_time_days": 1,
+    "case_pack": 1.0
+  },
+  "policies": {
+    "last_week": {
+      "policy": "last_week",
+      "label": "Order last week's sales",
+      "setting": NaN,
+      "series": 50000,
+      "days": 5,
+      "demand_units": 379862.0544350627,
+      "sold_units": 346343.56272950984,
+      "lost_units": 33518.491705552835,
+      "received_units": 382310.0,
+      "wasted_units": 12391.07327078074,
+      "fill_rate": 0.9117614109800934,
+      "lost_rate": 0.08823858901990647,
+      "waste_rate": 0.03241106241212822,
+      "mean_stock_units": 1.3792708132508607,
+      "relative_cost": 55096.25251596185,
+      "cost_per_unit_demand": 0.1450427908570703
+    },
+    "mean_plus_safety": {
+      "policy": "mean_plus_safety",
+      "label": "Average forecast plus safety stock",
+      "setting": NaN,
+      "series": 50000,
+      "days": 5,
+      "demand_units": 379862.0544350627,
+      "sold_units": 377407.4413872522,
+      "lost_units": 2454.613047810475,
+      "received_units": 552393.0,
+      "wasted_units": 44204.35383522621,
+      "fill_rate": 0.9935381462318972,
+      "lost_rate": 0.006461853768102785,
+      "waste_rate": 0.08002337798492416,
+      "mean_stock_units": 3.0148727581482904,
+      "relative_cost": 55612.04636699328,
+      "cost_per_unit_demand": 0.14640063601430384
+    },
+    "newsvendor_raw": {
+      "policy": "newsvendor_raw",
+      "label": "Newsvendor on recorded sales",
+      "setting": NaN,
+      "series": 50000,
+      "days": 5,
+      "demand_units": 379862.0544350627,
+      "sold_units": 374028.22843467665,
+      "lost_units": 5833.826000385982,
+      "received_units": 479080.0,
+      "wasted_units": 19835.77782885576,
+      "fill_rate": 0.9846422512270614,
+      "lost_rate": 0.015357748772938502,
+      "waste_rate": 0.041403894608115055,
+      "mean_stock_units": 2.1236793241420804,
+      "relative_cost": 39322.339792261504,
+      "cost_per_unit_demand": 0.10351741989797417
+    },
+    "newsvendor_recovered": {
+      "policy": "newsvendor_recovered",
+      "label": "Newsvendor on recovered demand",
+      "setting": NaN,
+      "series": 50000,
+      "days": 5,
+      "demand_units": 379862.0544350627,
+      "sold_units": 377639.9608927412,
+      "lost_units": 2222.093542321437,
+      "received_units": 543311.0,
+      "wasted_units": 39112.738555246586,
+      "fill_rate": 0.994150261874337,
+      "lost_rate": 0.0058497381256629385,
+      "waste_rate": 0.0719895944592445,
+      "mean_stock_units": 2.927368403778085,
+      "relative_cost": 52503.65708388381,
+      "cost_per_unit_demand": 0.13821769368874745
+    }
+  },
+  "headline": {
+    "best_policy": "newsvendor_recovered",
+    "cost_saving_against_last_week": 0.04705574905166094,
+    "cost_saving_against_recorded_sales_model": -0.3352119268908902,
+    "fill_rate_gain_against_last_week": 0.08238885089424353,
+    "waste_change_against_last_week": 0.039578532047116276
+  },
+  "case_pack_sensitivity": {
+    "last_week": {
+      "0.1": 0.17055809374658693,
+      "0.25": 0.16206912557651687,
+      "0.5": 0.15391098852560678,
+      "1": 0.1450427908570703,
+      "2": 0.14808696359410667
+    },
+    "mean_plus_safety": {
+      "0.1": 0.11835175785369643,
+      "0.25": 0.12236118538539811,
+      "0.5": 0.12984027025383818,
+      "1": 0.14640063601430384,
+      "2": 0.18555011694721954
+    },
+    "newsvendor_raw": {
+      "0.1": 0.08811751716878076,
+      "0.25": 0.08930535268076092,
+      "0.5": 0.09253024959797938,
+      "1": 0.10351741989797417,
+      "2": 0.13323985218621634
+    },
+    "newsvendor_recovered": {
+      "0.1": 0.11121130465649762,
+      "0.25": 0.11501092728352963,
+      "0.5": 0.12197350783308337,
+      "1": 0.13821769368874745,
+      "2": 0.17557170095993083
+    }
+  },
+  "cheapest_setting": {
+    "last_week": {
+      "setting": 1.2,
+      "fill_rate": 0.9374351128287113,
+      "waste_rate": 0.05321443086158501,
+      "cost_per_unit_demand": 0.14334534780402264,
+      "at_edge_of_sweep": false
+    },
+    "mean_plus_safety": {
+      "setting": -0.25,
+      "fill_rate": 0.9702714754248983,
+      "waste_rate": 0.018841826209731793,
+      "cost_per_unit_demand": 0.08400465928134426,
+      "at_edge_of_sweep": false
+    },
+    "newsvendor_raw": {
+      "setting": 0.5,
+      "fill_rate": 0.9644150135455252,
+      "waste_rate": 0.019090578684422575,
+      "cost_per_unit_demand": 0.08813457251346218,
+      "at_edge_of_sweep": false
+    },
+    "newsvendor_recovered": {
+      "setting": 0.3,
+      "fill_rate": 0.9656273294300838,
+      "waste_rate": 0.015901045422220983,
+      "cost_per_unit_demand": 0.08417681218261674,
+      "at_edge_of_sweep": false
+    }
+  },
+  "waste_at_matched_fill_rate": {
+    "last_week": {
+      "0.95": 0.07546906996918276,
+      "0.96": 0.09696186294779079,
+      "0.97": 0.14701770132452108,
+      "0.98": null,
+      "0.985": null,
+      "0.99": null
+    },
+    "mean_plus_safety": {
+      "0.95": 0.01228011159554735,
+      "0.96": 0.015410523466761274,
+      "0.97": 0.018751136768189167,
+      "0.98": 0.02759605304228716,
+      "0.985": 0.03704139316579173,
+      "0.99": 0.0547195295239543
+    },
+    "newsvendor_raw": {
+      "0.95": 0.013679293054499045,
+      "0.96": 0.017258529567948776,
+      "0.97": 0.022884673687149453,
+      "0.98": 0.03314092933616587,
+      "0.985": 0.04264385635237494,
+      "0.99": 0.05883726631081223
+    },
+    "newsvendor_recovered": {
+      "0.95": null,
+      "0.96": 0.013780065217144682,
+      "0.97": 0.018793490922977232,
+      "0.98": 0.027546497211533988,
+      "0.985": 0.03526140681131033,
+      "0.99": 0.04629612120933539
+    }
+  },
+  "trusted_quantile_floor": 0.5
+}

@@ -212,6 +212,17 @@ def reorder_cmd(
             typer.echo(f"{key}: {path}")
 
 
+@app.command("simulate")
+def simulate_cmd(split: SplitOption = "eval") -> None:
+    """Run four ordering policies through the same shelf and price the difference."""
+    from fresh.simulate_report import run
+
+    for name in _splits(split):
+        result = run(name)
+        for key, path in result.made.items():
+            typer.echo(f"{key}: {path}")
+
+
 @app.callback()
 def main(
     log_level: Annotated[
