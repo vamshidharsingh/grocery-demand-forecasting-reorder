@@ -1,0 +1,5 @@
+profile,in_use,shelf_life_days,lead_time_days,protection_days,coverage_days,residual_days,expiry_risk_at_one_unit_a_day,ordering_quantile_at_one_unit_a_day
+ultra_fresh,false,1,1,2,1,0,1.0,0.7142857142857143
+fresh,true,3,1,2,2,1,0.36787944117144233,0.8483506927875848
+short_life,false,7,2,3,3,4,0.01831563888873418,0.9466017471236983
+ambient,false,14,2,3,3,4,0.01831563888873418,0.9466017471236983

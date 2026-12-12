@@ -1,0 +1,91 @@
+{
+  "split": "eval",
+  "model": "lgbm_recovered_conformal",
+  "origin": "2024-06-25",
+  "series": 50000,
+  "plan": {
+    "shelf_life_days": 3,
+    "lead_time_days": 1,
+    "review_period_days": 1,
+    "protection_days": 2,
+    "coverage_days": 2,
+    "residual_days": 1,
+    "case_pack": 1.0,
+    "min_order_qty": 0.0,
+    "max_order_demand_multiple": 5.0
+  },
+  "costs": {
+    "understock": 1.0,
+    "overstock": 0.05,
+    "waste": 0.35,
+    "critical_ratio_at_certain_waste": 0.7142857142857143,
+    "critical_ratio_at_no_waste_risk": 0.9523809523809523
+  },
+  "ordering_quantile": {
+    "min": 0.7233613562986175,
+    "median": 0.8274999938560008,
+    "max": 0.9523809523765195,
+    "share_above_top_fitted_quantile": 0.01556
+  },
+  "forecast_quantile_crossings_repaired": 0.0,
+  "orders": {
+    "mean_units": 3.62954,
+    "median_units": 3.0,
+    "total_units": 181477.0,
+    "share_ordering_nothing": 0.0,
+    "mean_target_level": 3.1873489666303323,
+    "mean_forecast_median": 2.271594122800616,
+    "mean_expected_units_expiring": 0.4400861216601437
+  },
+  "binding_constraint_share": {
+    "case_pack": 0.9413800000000001,
+    "max_order_cap": 0.058620000000000005
+  },
+  "position_response": [
+    {
+      "on_hand_as_multiple_of_forecast": 0.0,
+      "mean_on_hand": 0.0,
+      "mean_order_units": 3.62954,
+      "share_ordering_nothing": 0.0,
+      "mean_expected_units_expiring": 0.4400861216601437
+    },
+    {
+      "on_hand_as_multiple_of_forecast": 0.5,
+      "mean_on_hand": 1.1357970614003081,
+      "mean_order_units": 2.5313,
+      "share_ordering_nothing": 0.0,
+      "mean_expected_units_expiring": 0.45299889356675993
+    },
+    {
+      "on_hand_as_multiple_of_forecast": 1.0,
+      "mean_on_hand": 2.2715941228006162,
+      "mean_order_units": 1.37308,
+      "share_ordering_nothing": 0.0,
+      "mean_expected_units_expiring": 0.45228038912176843
+    },
+    {
+      "on_hand_as_multiple_of_forecast": 1.5,
+      "mean_on_hand": 3.407391184200924,
+      "mean_order_units": 0.19424,
+      "share_ordering_nothing": 0.81688,
+      "mean_expected_units_expiring": 0.3872213994695378
+    },
+    {
+      "on_hand_as_multiple_of_forecast": 2.0,
+      "mean_on_hand": 4.5431882456012325,
+      "mean_order_units": 0.01044,
+      "share_ordering_nothing": 0.99184,
+      "mean_expected_units_expiring": 0.6087738838189675
+    }
+  ],
+  "worked_example": {
+    "series_id": 4,
+    "order_units": 2.0,
+    "target_quantile": 0.8368825981163647,
+    "target_level": 2.5631970771147206,
+    "median_demand": 1.818431243938651,
+    "wanted": 1.653981455145395,
+    "binding_constraint": "case_pack",
+    "sentence": "Order 2.00 units for delivery on 2024-06-26. Demand over the next 2 days is forecast at 1.82 units, and ordering to the 84th percentile means planning for 2.56. 0.91 units are already covered by stock on hand and deliveries on the way. Rounded up to a whole case of 2.00 from the 1.65 the policy asked for. About 0.45 units are expected to pass their sell-by date and be written off."
+  }
+}

@@ -185,6 +185,33 @@ def reconcile_cmd() -> None:
     typer.echo(f"reconciliation check: {out}")
 
 
+@app.command("reorder")
+def reorder_cmd(
+    split: SplitOption = "eval",
+    model: Annotated[
+        str,
+        typer.Option(
+            "--model", help="Forecast set to order from, as named in data/parquet/forecasts."
+        ),
+    ] = "lgbm_recovered_conformal",
+    series: Annotated[
+        int | None,
+        typer.Option("--series", help="Explain one store-product's order instead of running all."),
+    ] = None,
+) -> None:
+    """Turn forecast quantiles into order quantities, and explain them."""
+    from fresh.reorder_report import recommendation_for, run
+
+    if series is not None:
+        rec = recommendation_for(series, split=split, model=model)
+        typer.echo(rec.sentence())
+        return
+    for name in _splits(split):
+        result = run(name, model=model)
+        for key, path in result.made.items():
+            typer.echo(f"{key}: {path}")
+
+
 @app.callback()
 def main(
     log_level: Annotated[
