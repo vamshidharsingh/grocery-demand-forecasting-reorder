@@ -3,11 +3,33 @@
 Recovers the grocery demand that stockouts hide, forecasts it as a range rather than
 a single number, and turns that into daily reorder quantities for perishable goods.
 
-> **Status: Phase 4 of 8 complete** — data contract, verification, exploration,
-> demand recovery, probabilistic forecasting and the reorder engine. The stock
-> simulator, the API and the dashboard follow. This README carries only numbers
-> produced by a run, so the headline business result appears once the simulator has
-> produced one.
+> **Status: Phase 5 of 8 complete** — data contract, verification, exploration,
+> demand recovery, probabilistic forecasting, the reorder engine and the stock
+> simulator. Tuning, the API and the dashboard follow. Every number in this README
+> was produced by a run and is reproducible with `make all`.
+
+## The result
+
+**At the same 97% of demand met, forecast-driven ordering throws away 1.9% of
+deliveries where ordering last week's sales throws away 14.7%** — an eighth of the
+waste for identical service to the shopper.
+
+![Waste against fill rate for four ordering policies, each walked across its own service-level dial. The rule-of-thumb curve sits well above the three forecast curves; among the forecasts, the recovered-demand newsvendor sits lowest.](reports/figures/simulation_waste_against_fill_rate.png)
+
+*Four ordering policies run against the same 50,000 store-products over the same
+five days and the same demand, so the only difference between them is the quantity
+ordered. Down and to the right is better. Full method in
+[ADR 0009](docs/decisions/0009-what-the-orders-are-worth.md).*
+
+Two further results from the same run:
+
+- **Undoing the censoring pays.** At every fill rate both models can reach, ordering
+  on recovered demand wastes 17% to 21% less than ordering on recorded sales — 1.38%
+  against 1.73% at a 96% fill rate, 4.63% against 5.88% at 99%.
+- **The service level matters more than the model.** Every policy is cheapest at a
+  setting well below the one the newsvendor formula picks. Tuned, ordering on
+  recovered demand is the cheapest of the four; left at the formula's setting, it is
+  not. Phase 6 fits the setting to simulated cost.
 
 ## The problem
 
@@ -58,8 +80,8 @@ run, because nothing downstream would look wrong if they drifted.
 | 2. Demand recovery | Intraday-profile and censored-likelihood methods, chosen by a masking test | Done |
 | 3. Probabilistic forecasting | Baselines, LightGBM quantile model, conformal intervals, rolling-origin backtest, the recovery ablation | Done |
 | 4. Reorder engine | Newsvendor critical ratio, FIFO age batches, lead time, case packs | Done |
-| 5. Inventory simulator | Four policies on one demand stream, waste against fill rate | Next |
-| 6. Tuning | Optuna on simulated cost, tracked in MLflow | |
+| 5. Inventory simulator | Four policies on one demand stream, waste against fill rate | Done |
+| 6. Tuning | Optuna on simulated cost, tracked in MLflow | Next |
 | 7. API and dashboard | FastAPI plus a Streamlit dashboard | |
 | 8. Deployment | Precomputed demo slice, Docker image, live URL | |
 
@@ -258,11 +280,82 @@ twice it 99.2% do.
 ### What this phase does not claim
 
 No fill rate, no waste percentage, no cost. The dataset carries no inventory, so
-measuring those needs a simulated shelf and a starting position that would have to be
-invented — and inventing one here would quietly decide the result Phase 5 exists to
-measure. Every supply parameter is an assumption in one file, and the dashboard
-exposes the consequential ones as sliders. Full reasoning in
+measuring those needs a simulated shelf, which the next section builds. Every supply
+parameter is an assumption in one file, and the dashboard exposes the consequential
+ones as sliders. Full reasoning in
 [ADR 0008](docs/decisions/0008-how-a-forecast-becomes-an-order.md).
+
+## What the orders are worth
+
+Each policy's decisions run through the same shelf: deliveries arrive after the lead
+time, demand is met from the stock closest to expiry, anything unsold at the end of
+its shelf life is written off, and demand that finds an empty shelf is lost. The
+demand being served is recovered demand, because scoring against recorded sales
+would reward a policy for causing the censoring it is then graded on.
+
+At the service level the configured costs pick:
+
+| Policy | Fill rate | Waste | Mean stock | Relative cost per unit |
+|---|---|---|---|---|
+| Order last week's sales | 91.18% | 3.24% | 1.38 | 0.1450 |
+| Average forecast plus safety stock | 99.35% | 8.00% | 3.01 | 0.1464 |
+| Newsvendor on recorded sales | 98.46% | 4.14% | 2.12 | **0.1035** |
+| Newsvendor on recovered demand | 99.42% | 7.20% | 2.93 | 0.1382 |
+
+Costs are ratios, not currency: a lost unit of demand costs 1.0, a unit thrown away
+0.35, and a unit held overnight 0.05 a night.
+
+![Relative cost per unit of demand for the four policies, split into demand lost to an empty shelf, stock thrown away at expiry and stock held overnight. The newsvendor on recorded sales is cheapest at 0.104.](reports/figures/simulation_cost_breakdown.png)
+
+That table is one point on each curve, not a verdict on the forecast behind it. Read
+at a matched fill rate instead, which holds the service a shopper sees fixed and asks
+what it cost to deliver:
+
+| Fill rate | Last week's sales | Mean plus safety | Newsvendor, recorded | Newsvendor, recovered |
+|---|---|---|---|---|
+| 96.0% | 9.70% | 1.54% | 1.73% | **1.38%** |
+| 97.0% | 14.70% | 1.88% | 2.29% | **1.88%** |
+| 98.0% | — | 2.76% | 3.31% | **2.75%** |
+| 98.5% | — | 3.70% | 4.26% | **3.53%** |
+| 99.0% | — | 5.47% | 5.88% | **4.63%** |
+
+A dash means that policy's dial cannot reach that fill rate at all; nothing is
+extrapolated.
+
+### Why the two tables disagree
+
+Every policy is cheapest at a setting far below the one the newsvendor formula
+picks. The formula treats each order as a single period, where surplus is written off
+against the expiry risk. On a three-day shelf re-ordered daily, most surplus is not
+written off: it carries into tomorrow and reduces tomorrow's order. Paying the full
+overage cost for it orders too much, and the case pack adds a cushion on top.
+
+The recorded-sales model happens to under-forecast by roughly the amount needed to
+cancel that, which is why it wins the first table. Tuned, the ranking matches the
+second:
+
+| Policy | Cheapest setting | Fill rate | Waste | Relative cost |
+|---|---|---|---|---|
+| Order last week's sales | 1.2× last week | 93.74% | 5.32% | 0.1433 |
+| Average forecast plus safety stock | −0.25 days | 97.03% | 1.88% | 0.0840 |
+| Newsvendor on recorded sales | quantile 0.50 | 96.44% | 1.91% | 0.0881 |
+| Newsvendor on recovered demand | quantile 0.30 | 96.56% | 1.59% | **0.0842** |
+
+### The case pack, swept rather than assumed
+
+Phase 4 found the shipped pack settles 94.1% of orders by itself, so the comparison
+above is partly a comparison of rounding. Sweeping it does not change the ranking.
+
+![Relative cost per unit of demand against case pack for the four policies, on a log x axis. All forecast policies rise steeply as the pack grows; ordering last week's sales falls instead.](reports/figures/simulation_case_pack_sensitivity.png)
+
+### What the simulation does not claim
+
+Five days, one forecast origin, one week of one dataset. The forecast goes stale
+across the week because Phase 3 wrote one origin rather than one refreshed each
+morning — a penalty every policy pays equally, which makes these numbers pessimistic
+rather than flattering. Shelf life and lead time are a single assumed profile applied
+to every product. Full reasoning, including a Phase 4 bug this phase uncovered, in
+[ADR 0009](docs/decisions/0009-what-the-orders-are-worth.md).
 
 ## Run it
 
@@ -312,11 +405,17 @@ Individual steps:
 .venv/bin/fresh reorder --split eval
 ```
 
+```bash
+.venv/bin/fresh simulate --split eval
+```
+
 `fresh backtest` scores every forecaster on rolling weeks inside the training split
 and takes about 20 minutes. `fresh train` fits on the full training split and scores
 the held-out week once. Add `--no-slow-models` to skip ETS and TSB, which fit one
 model per series. `fresh reorder` turns a forecast set into orders in a few seconds,
 and `fresh reorder --series N` explains one store-product's order in a sentence.
+`fresh simulate` runs the four policies and their sweeps through the shelf in
+about fifteen seconds.
 
 ## Project structure
 
@@ -338,6 +437,8 @@ fresh/
   forecast_report.py Pools the folds and writes the forecasting figures
   reorder.py     The newsvendor policy, the supply rules and FIFO stock batches
   reorder_report.py  Runs the policy over a forecast set and writes its figures
+  simulate.py    The day-by-day shelf, the four policies and the cost scoring
+  simulate_report.py Runs the policies and sweeps and writes the result figures
   eda.py         Exploration figures and tables
   charts.py      Shared figure style
   cli.py         The `fresh` command line
@@ -351,7 +452,7 @@ reports/
   validation/    The data contract's output
   figures/       Figures used here and in the dashboard
   tables/        Numbers behind the figures, as CSV and JSON
-tests/           133 tests on a synthetic fixture, so CI never downloads the dataset
+tests/           154 tests on a synthetic fixture, so CI never downloads the dataset
 ```
 
 ## Data
@@ -385,10 +486,18 @@ Streamlit, typer, pydantic. Tooling: uv, ruff, mypy, pytest, GitHub Actions.
   store would truly have sold.
 - **The case pack dominates the order.** At the configured pack of 1.0 normalized
   unit, rounding settles 94.1% of orders, so the newsvendor quantile is the smaller
-  influence on the quantity. Phase 5 sweeps the pack rather than assuming it.
-- **No fill rate or waste figure yet.** Those need a simulated shelf with a starting
-  position, which the dataset does not provide. Phase 5 builds one and states what
-  it assumes.
+  influence on the quantity. The simulator sweeps the pack; doubling it costs more
+  than the choice between the best and worst forecast policy.
+- **The simulated week is five days from one forecast origin.** Seven horizons only
+  support five daily decisions for this plan, and the forecast goes stale across
+  them. Every policy pays that equally, so the comparison holds and the absolute
+  figures are pessimistic.
+- **The simulated truth is recovered demand**, which the masking test put at 26.8%
+  error. Results are reported as gaps between policies rather than as absolute
+  performance for that reason.
+- **The service level is not yet tuned.** The newsvendor formula over-orders on a
+  re-ordered perishable shelf; every policy is cheapest below the setting it picks.
+  Phase 6 fits the setting to simulated cost.
 
 ## Author
 
