@@ -471,6 +471,7 @@ def orders(
     costs: CostConfig,
     state: pl.DataFrame | None = None,
     quantiles: tuple[float, ...] = QUANTILES,
+    service_level: float | None = None,
 ) -> pl.DataFrame:
     """Run the policy over a whole forecast table, one order per series and origin.
 
@@ -478,10 +479,17 @@ def orders(
     one column per fitted quantile. `state` carries the stock position per series,
     defaulting to an empty shelf so the engine can be exercised without a simulator.
 
+    `service_level` replaces the quantile the costs would choose. The costs decide it
+    in normal running; the Phase 5 simulator overrides it to sweep a policy across
+    service levels and draw the waste-against-fill-rate curve, which is a question
+    about the policy rather than about these particular cost ratios.
+
     Returns the same fields as `Recommendation`, one row per series and origin, so
     the scalar and vectorised paths can be compared directly. A test does exactly
     that.
     """
+    if service_level is not None and not 0.0 < service_level < 1.0:
+        raise ValueError(f"service_level must be in (0, 1), got {service_level}")
     needed = plan.coverage_days + plan.residual_days
     available = int(forecasts.select(pl.col("horizon").max()).item() or 0)
     if available < needed:
@@ -513,20 +521,28 @@ def orders(
             (-pl.col("residual_demand").clip(lower_bound=0.0)).exp().alias("expiry_risk")
         )
         .with_columns(
-            (
+            pl.lit(service_level).alias("target_quantile")
+            if service_level is not None
+            else (
                 costs.understock
                 / (costs.understock + costs.overstock + costs.waste * pl.col("expiry_risk"))
             ).alias("target_quantile")
         )
     )
 
+    # The distance from the median to the ordering quantile is added across the window
+    # in quadrature rather than summed, because day-to-day forecast errors do not all
+    # go wrong at once. Quadrature loses the sign, so it is put back from the sum of
+    # the gaps: below the median every gap is negative and the target has to come out
+    # below the median too. Without that, asking for the 20th percentile would order
+    # more than asking for the 50th.
     spread = (
         window.join(per_series.select(keys + ["target_quantile"]), on=keys, how="inner")
         .with_columns(
             (quantile_value(pl.col("target_quantile"), quantiles) - pl.col(median)).alias("_gap")
         )
         .group_by(keys)
-        .agg((pl.col("_gap").pow(2).sum()).sqrt().alias("spread"))
+        .agg((pl.col("_gap").sum().sign() * (pl.col("_gap").pow(2).sum()).sqrt()).alias("spread"))
     )
 
     lead = (

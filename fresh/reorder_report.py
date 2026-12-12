@@ -592,7 +592,9 @@ def run(
     made["summary"] = tables / f"reorder_summary_{split}.csv"
 
     # A readable slice for the README and the dashboard, rather than 50,000 rows.
-    table.head(25).write_csv(tables / f"reorder_examples_{split}.csv")
+    # Sorted, because polars does not promise an order out of a group_by and an
+    # unsorted head rewrites this file with different series on an identical run.
+    table.sort("series_id").head(25).write_csv(tables / f"reorder_examples_{split}.csv")
     made["examples"] = tables / f"reorder_examples_{split}.csv"
 
     rec = worked_example(forecasts, table, plan, supply, state)

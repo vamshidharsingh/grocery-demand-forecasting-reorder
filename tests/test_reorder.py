@@ -19,7 +19,7 @@ from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
 from fresh.config import CostConfig, PerishabilityProfile, SupplyConfig, SupplyDefaults
-from fresh.metrics import QUANTILES, quantile_column
+from fresh.metrics import POINT_QUANTILE, QUANTILES, quantile_column
 from fresh.reorder import (
     BINDING_CAP,
     BINDING_MOQ,
@@ -487,3 +487,56 @@ def test_nothing_is_received_from_an_empty_order() -> None:
     stock.receive(0.0, on=ORIGIN, shelf_life_days=3)
     assert stock.batches == []
     assert stock.oldest_age_days(ORIGIN) == 0
+
+
+# --------------------------------------------------------------------------------
+# The service level and the target move together
+# --------------------------------------------------------------------------------
+
+
+@given(
+    base=st.floats(min_value=0.1, max_value=40.0, allow_nan=False),
+    width=st.floats(min_value=0.0, max_value=20.0, allow_nan=False),
+    days=st.integers(min_value=1, max_value=5),
+)
+@settings(max_examples=40, deadline=None)
+def test_asking_for_a_higher_service_level_never_orders_less(
+    base: float, width: float, days: int
+) -> None:
+    """Asking to be covered more of the time cannot mean ordering less of the product.
+
+    The distance from the median to the ordering quantile is added over the window in
+    quadrature, which loses the sign. Before that sign was carried through, asking for
+    the 20th percentile added the same distance as asking for the 80th and ordered
+    more than the median did.
+    """
+    # A quantile grid that widens away from the median in both directions.
+    # Built here rather than taken from the fixture: hypothesis does not reset a
+    # function-scoped fixture between generated examples.
+    costs = CostConfig(understock=1.0, overstock=0.05, waste=0.35)
+    offsets = [level - POINT_QUANTILE for level in QUANTILES]
+    rows = [[base + width * offset for offset in offsets] for _ in range(days + 2)]
+    frame = forecast_frame(rows)
+    plan = Plan(shelf_life_days=3, lead_time_days=1)
+
+    levels = [0.2, 0.3, 0.5, 0.7, 0.9]
+    targets = [
+        orders(frame, plan, costs, service_level=level)["target_level"].item() for level in levels
+    ]
+    assert targets == sorted(targets)
+    # The median read is exactly the summed median forecast: no spread either way.
+    middle = targets[levels.index(0.5)]
+    assert middle == pytest.approx(base * plan.coverage_days)
+
+
+def test_a_service_level_below_the_median_orders_below_the_median(
+    costs: CostConfig,
+) -> None:
+    """The plain statement of the same thing, on numbers that can be read by eye."""
+    # q10 1.0, q50 4.0, and the upper quantiles above that, on each of three days.
+    frame = forecast_frame([[1.0, 4.0, 6.0, 7.0, 8.0]] * 3)
+    plan = Plan(shelf_life_days=3, lead_time_days=1)
+    low = orders(frame, plan, costs, service_level=0.3)["target_level"].item()
+    mid = orders(frame, plan, costs, service_level=0.5)["target_level"].item()
+    assert mid == pytest.approx(8.0)
+    assert low < mid

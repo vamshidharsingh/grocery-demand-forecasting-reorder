@@ -34,8 +34,8 @@
     "total_units": 181477.0,
     "share_ordering_nothing": 0.0,
     "mean_target_level": 3.1873489666303323,
-    "mean_forecast_median": 2.271594122800616,
-    "mean_expected_units_expiring": 0.4400861216601437
+    "mean_forecast_median": 2.2715941228006162,
+    "mean_expected_units_expiring": 0.4400861216601436
   },
   "binding_constraint_share": {
     "case_pack": 0.9413800000000001,
@@ -47,14 +47,14 @@
       "mean_on_hand": 0.0,
       "mean_order_units": 3.62954,
       "share_ordering_nothing": 0.0,
-      "mean_expected_units_expiring": 0.4400861216601437
+      "mean_expected_units_expiring": 0.44008612166014377
     },
     {
       "on_hand_as_multiple_of_forecast": 0.5,
-      "mean_on_hand": 1.1357970614003081,
+      "mean_on_hand": 1.135797061400308,
       "mean_order_units": 2.5313,
       "share_ordering_nothing": 0.0,
-      "mean_expected_units_expiring": 0.45299889356675993
+      "mean_expected_units_expiring": 0.45299889356676004
     },
     {
       "on_hand_as_multiple_of_forecast": 1.0,
@@ -72,7 +72,7 @@
     },
     {
       "on_hand_as_multiple_of_forecast": 2.0,
-      "mean_on_hand": 4.5431882456012325,
+      "mean_on_hand": 4.543188245601232,
       "mean_order_units": 0.01044,
       "share_ordering_nothing": 0.99184,
       "mean_expected_units_expiring": 0.6087738838189675
