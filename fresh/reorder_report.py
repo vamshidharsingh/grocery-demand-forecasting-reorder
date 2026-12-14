@@ -78,6 +78,17 @@ def load_forecasts(split: str, model: str, config: DataConfig) -> pl.DataFrame:
     return pl.read_parquet(path)
 
 
+def demand_split(split: str, config: DataConfig) -> str:
+    """The data split holding the demand a forecast set is scored against.
+
+    A forecast set is named by its origin, not by a data split: `eval` is both, but a
+    rolling-origin fold stands inside the training split by construction, so
+    `fold_2`'s week is training days and its recovered demand is under `train`.
+    """
+    names = list(config.source.files)
+    return names[0] if split not in names else split
+
+
 def mean_daily_demand(split: str, config: DataConfig) -> pl.DataFrame:
     """Per series, mean recovered demand. The order cap is a multiple of this.
 
@@ -85,7 +96,7 @@ def mean_daily_demand(split: str, config: DataConfig) -> pl.DataFrame:
     demand, and recorded sales understate it by 30.9% on the training split.
     """
     return (
-        scan_recovered(split, config)
+        scan_recovered(demand_split(split, config), config)
         .group_by("series_id")
         .agg(pl.col("demand_recovered").mean().alias("mean_daily_demand"))
         .collect()

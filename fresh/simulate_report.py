@@ -23,7 +23,7 @@ from fresh.config import CostConfig, DataConfig, SupplyConfig, data_config, supp
 from fresh.recover import as_float
 from fresh.recover_report import scan_recovered
 from fresh.reorder import Plan, plan_for
-from fresh.reorder_report import load_forecasts
+from fresh.reorder_report import demand_split, load_forecasts
 from fresh.simulate import (
     DEFAULT_POLICIES,
     LAST_WEEK,
@@ -73,43 +73,56 @@ def build_stream(
     The demand is recovered demand. Simulating against recorded sales would score
     every policy against a target that stockouts already pushed down, and would
     reward a policy for causing the censoring it is then graded on.
+
+    `split` names a forecast set rather than a data split, so it can be `eval` or a
+    rolling-origin fold. The days simulated come from the forecast's own `date`
+    column: a fold's week sits in the middle of the training split, so taking the
+    first days of the recovered data would simulate March against a June forecast.
     """
     plan = plan or plan_for(None)
     forecasts = {model: load_forecasts(split, model, config) for model in models}
     any_forecast = next(iter(forecasts.values()))
     index = sorted(set(any_forecast["series_id"].to_list()))
+    source = demand_split(split, config)
 
-    actual = (
-        scan_recovered(split, config)
-        .select("series_id", "date", "demand_recovered", "sale_recorded")
-        .collect()
-        .filter(pl.col("series_id").is_in(index))
-    )
     # One forecast origin supports only so many daily decisions before its window
     # runs off the end of the horizon, so the simulated week stops there rather than
     # making a decision on a short window, which would change the service level.
-    dates = sorted(set(actual["date"].to_list()))[: usable_days(plan)]
-    actual = actual.filter(pl.col("date").is_in(dates))
+    dates = sorted(set(any_forecast["date"].to_list()))[: usable_days(plan)]
+    first = min(dates)
+    actual = (
+        scan_recovered(source, config)
+        .select("series_id", "date", "demand_recovered", "sale_recorded")
+        .filter(pl.col("date").is_in(dates))
+        .collect()
+        .filter(pl.col("series_id").is_in(index))
+    )
     demand = _matrix(actual, index, dates, "demand_recovered")
 
     # The baseline reads its own till receipts from a week before each day, which
-    # for the evaluation week falls in the tail of the training split.
+    # for the evaluation week falls in the tail of the training split and for a fold
+    # falls earlier in the same split. Either way it stops at the day the week opens,
+    # so the days being simulated are counted once.
     earlier = (
-        scan_recovered(_history_split(split, config), config)
+        scan_recovered(_history_split(source, config), config)
         .select("series_id", "date", "sale_recorded")
-        .filter(pl.col("date") >= min(dates) - WEEK)
+        .filter((pl.col("date") >= first - WEEK) & (pl.col("date") < first))
         .collect()
         .filter(pl.col("series_id").is_in(index))
     )
     history = pl.concat([earlier, actual.select("series_id", "date", "sale_recorded")])
 
+    # The order cap and the safety-stock policy both read this, so it must not see
+    # the week being simulated. For the evaluation week that is every training day;
+    # for a fold it is the training days before the fold's origin.
     mean_daily = (
-        scan_recovered(_history_split(split, config), config)
+        scan_recovered(_history_split(source, config), config)
+        .filter(pl.col("date") < first)
         .group_by("series_id")
         .agg(pl.col("demand_recovered").mean().alias("mean"))
         .collect()
     )
-    log.info("stream built", split=split, series=len(index), days=len(dates))
+    log.info("stream built", split=split, source=source, series=len(index), days=len(dates))
     return Stream(
         index=index,
         dates=dates,
@@ -224,8 +237,23 @@ def _percent(value: float, _: object) -> str:
     return f"{value:.0f}%"
 
 
+def figure_path(figures: Path, stem: str, split: str) -> Path:
+    """Where one figure goes for one forecast set.
+
+    The evaluation week's figures keep their bare names because the README links to
+    them; a fold's are suffixed so simulating one cannot quietly overwrite the
+    figures the README is showing.
+    """
+    suffix = "" if split == "eval" else f"_{split}"
+    return figures / f"{stem}{suffix}.png"
+
+
 def _plot_tradeoff(
-    curve: list[Outcome], default: list[Outcome], supply: SupplyConfig, figures: Path
+    curve: list[Outcome],
+    default: list[Outcome],
+    supply: SupplyConfig,
+    figures: Path,
+    split: str,
 ) -> Path:
     import matplotlib.pyplot as plt
 
@@ -287,7 +315,7 @@ def _plot_tradeoff(
         ),
         note_y=-0.1,
     )
-    return charts.save(fig, figures / "simulation_waste_against_fill_rate.png")
+    return charts.save(fig, figure_path(figures, "simulation_waste_against_fill_rate", split))
 
 
 def _matched_sentence(curve: list[Outcome]) -> str:
@@ -305,7 +333,7 @@ def _matched_sentence(curve: list[Outcome]) -> str:
     )
 
 
-def _plot_cost(default: list[Outcome], supply: SupplyConfig, figures: Path) -> Path:
+def _plot_cost(default: list[Outcome], supply: SupplyConfig, figures: Path, split: str) -> Path:
     import matplotlib.pyplot as plt
 
     fig, ax = plt.subplots(figsize=(8.8, 4.8))
@@ -363,10 +391,12 @@ def _plot_cost(default: list[Outcome], supply: SupplyConfig, figures: Path) -> P
         ),
         note_y=-0.135,
     )
-    return charts.save(fig, figures / "simulation_cost_breakdown.png")
+    return charts.save(fig, figure_path(figures, "simulation_cost_breakdown", split))
 
 
-def _plot_case_packs(sensitivity: list[Outcome], supply: SupplyConfig, figures: Path) -> Path:
+def _plot_case_packs(
+    sensitivity: list[Outcome], supply: SupplyConfig, figures: Path, split: str
+) -> Path:
     import matplotlib.pyplot as plt
 
     fig, ax = plt.subplots(figsize=(8.8, 4.8))
@@ -425,7 +455,7 @@ def _plot_case_packs(sensitivity: list[Outcome], supply: SupplyConfig, figures: 
         ),
         note_y=-0.135,
     )
-    return charts.save(fig, figures / "simulation_case_pack_sensitivity.png")
+    return charts.save(fig, figure_path(figures, "simulation_case_pack_sensitivity", split))
 
 
 # -- orchestration -------------------------------------------------------------
@@ -561,9 +591,9 @@ def run(
     matched.write_csv(tables / f"simulation_matched_fill_{split}.csv")
     made["matched_fill"] = tables / f"simulation_matched_fill_{split}.csv"
 
-    made["tradeoff"] = _plot_tradeoff(curve, default, supply, figures)
-    made["cost"] = _plot_cost(default, supply, figures)
-    made["case_pack"] = _plot_case_packs(sensitivity, supply, figures)
+    made["tradeoff"] = _plot_tradeoff(curve, default, supply, figures, split)
+    made["cost"] = _plot_cost(default, supply, figures, split)
+    made["case_pack"] = _plot_case_packs(sensitivity, supply, figures, split)
 
     facts = _facts(split, stream, plan, supply, default, sensitivity, curve, matched)
     made["facts"] = tables / f"simulation_facts_{split}.json"
@@ -579,6 +609,7 @@ __all__ = [
     "build_stream",
     "case_pack_sensitivity",
     "curves",
+    "demand_split",
     "headline",
     "run",
 ]

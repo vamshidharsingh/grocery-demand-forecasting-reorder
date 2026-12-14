@@ -17,9 +17,15 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
-from fresh.config import CostConfig, PerishabilityProfile, SupplyConfig, SupplyDefaults
+from fresh.config import (
+    CostConfig,
+    DataConfig,
+    PerishabilityProfile,
+    SupplyConfig,
+    SupplyDefaults,
+)
 from fresh.metrics import QUANTILES, quantile_column
-from fresh.reorder import Inventory, Plan, _apply_rules
+from fresh.reorder import Inventory, Plan, _apply_rules, plan_for
 from fresh.simulate import (
     LAST_WEEK,
     MEAN_PLUS_SAFETY,
@@ -37,7 +43,7 @@ from fresh.simulate import (
     sweep,
     usable_days,
 )
-from fresh.simulate_report import matched_fill_rates
+from fresh.simulate_report import build_stream, matched_fill_rates
 
 START = date(2024, 6, 26)
 GRID = [0.3, 0.9, 1.4, 1.7, 1.9]
@@ -516,3 +522,70 @@ def test_a_policy_that_cannot_reach_a_fill_rate_gets_no_number_at_it() -> None:
     assert read[0.95] is None
     assert read[0.995] is None
     assert read[0.98] == pytest.approx(0.045)
+
+
+# --------------------------------------------------------------------------------
+# Addressing a rolling-origin fold
+# --------------------------------------------------------------------------------
+
+
+def _save_fold(config: DataConfig) -> tuple[str, list[date]]:
+    """Run one fold on the fixture and write its forecasts where Phase 6 reads them."""
+    from fresh import backtest, features
+
+    panel = features.panel(config=config)
+    classes = features.demand_classes("train", config)
+    fold = backtest.folds(panel, count=1, config=config)[0]
+    predictions = backtest.run_fold(panel, classes, fold, config, with_slow_models=False)
+    backtest.save_predictions(predictions, fold.name, config)
+    scored = [fold.origin + timedelta(days=step) for step in range(1, 8)]
+    return fold.name, scored
+
+
+def test_a_fold_is_simulated_on_its_own_week_not_the_start_of_the_split(
+    forecast_config: DataConfig,
+) -> None:
+    """The bug this guards: a fold's week sits in the middle of the training split.
+
+    Taking the simulated days from the head of the recovered split would have driven
+    the shelf through the first days of training against a forecast made for a week
+    in June, and nothing in the output would have looked wrong.
+    """
+    name, scored = _save_fold(forecast_config)
+    plan = plan_for(None)
+    built = build_stream(name, ("lgbm_recovered_conformal",), forecast_config, plan)
+
+    assert built.dates == scored[: usable_days(plan)]
+    assert built.demand.shape == (len(built.index), usable_days(plan))
+    assert built.demand.sum() > 0.0
+
+
+def test_a_fold_never_averages_in_the_week_it_is_about_to_be_scored_on(
+    forecast_config: DataConfig,
+) -> None:
+    """The order cap and the safety-stock policy read the mean, so it must not peek."""
+    name, _ = _save_fold(forecast_config)
+    built = build_stream(name, ("lgbm_recovered_conformal",), forecast_config)
+
+    from fresh.recover_report import scan_recovered
+
+    before = (
+        scan_recovered("train", forecast_config)
+        .filter(pl.col("date") < min(built.dates))
+        .group_by("series_id")
+        .agg(pl.col("demand_recovered").mean().alias("mean"))
+        .collect()
+        .sort("series_id")
+    )
+    expected = {int(row["series_id"]): row["mean"] for row in before.iter_rows(named=True)}
+    for position, series_id in enumerate(built.index):
+        assert built.mean_daily_demand[position] == pytest.approx(expected[series_id])
+
+
+def test_last_weeks_sales_are_counted_once_for_a_fold(forecast_config: DataConfig) -> None:
+    """A fold's history and its simulated week come from the same split, so the two
+    reads could overlap and double a day's sales."""
+    name, _ = _save_fold(forecast_config)
+    built = build_stream(name, ("lgbm_recovered_conformal",), forecast_config)
+    counted = built.history.group_by("series_id", "date").len()
+    assert counted["len"].max() == 1
