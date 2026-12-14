@@ -82,7 +82,7 @@ single number in one direction.
 | Pooled over three folds | Trained on recorded sales | Trained on recovered demand |
 |---|---|---|
 | Days the shelf stayed full (436,111) | **33.3%** | 35.8% |
-| Days a stockout touched (613,889) | 40.7% | **36.8%** |
+| Days a stockout touched (613,889) | 40.8% | **36.9%** |
 
 The evaluation week, touched once, says the same thing:
 
@@ -191,7 +191,7 @@ plainly rather than implying the 37 features are all doing work.
   `data/parquet/forecasts/`, so Phase 5 prices the choice in money rather than
   inheriting it.
 - The headline accuracy number for the project is **33.3% WAPE on in-stock days and
-  36.8% on stockout days, against 49.5% for the weekday rule of thumb**, and any
+  36.9% on stockout days, against 49.5% for the weekday rule of thumb**, and any
   claim about recovery improving the forecast is stated per subset or not at all.
 - Reconciliation is available and off.
 
