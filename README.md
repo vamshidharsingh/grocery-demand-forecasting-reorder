@@ -6,7 +6,7 @@ a single number, and turns that into daily reorder quantities for perishable goo
 **[Open the live dashboard](https://grocery-demand-forecasting-reorder-butzumsxpgk9wsbxy3ezil.streamlit.app)** — the whole result in about 30 seconds, with
 the ordering dial you can turn yourself and watch cost, service and waste move.
 
-![The dashboard's main view: a navy-to-teal banner, a headline saying that fitting one ordering setting on three earlier weeks took 42.6% off the cost of running the shelf, and four cards reading 0.0840 cost per unit of demand, 96.97% of demand met, 1.85% of deliveries thrown away, and 50,000 store-products priced on a held-out week.](docs/images/dashboard_overview.png)
+![The dashboard's main view: a navy-to-cyan banner carrying the project name and the line "Built by Vamshidhar Singh" with GitHub and LinkedIn links, a headline saying that fitting one ordering setting on three earlier weeks took 42.6% off the cost of running the shelf, and four cards reading 0.0840 cost per unit of demand, 96.97% of demand met, 1.85% of deliveries thrown away, and 50,000 store-products priced on a held-out week.](docs/images/dashboard_overview.png)
 
 *The page a visitor lands on. One ordering setting, fitted on three earlier weeks, took
 42.6% off the cost of running the shelf on a week the fitting never saw.*
@@ -458,33 +458,34 @@ What is on the page, in the order it appears:
 | Section | What it shows |
 |---|---|
 | Headline | What fitting one ordering setting on three earlier weeks took off the cost of the held-out week |
-| Four cards | Cost of running the shelf, demand met, thrown away, store-products covered |
-| Turn the dial yourself | Cost against the ordering setting, with the week's cheapest point marked, for any of the four rules, and the same week split into write-offs, overnight stock and empty shelves |
+| Four cards | Cost of running the shelf, demand met, thrown away, store-products covered, each with what it was before |
+| The result in one picture | Waste against the share of demand met, for all four ordering rules at a matched service level |
 | What to do with this | The recommended action, plus the two results that look like recommendations and are not |
-| Two more things | Waste at a matched service level, and what recovering censored demand is worth |
+| Turn the dial yourself | Cost against the ordering setting, with the week's cheapest point marked, for any of the four rules, and the same week split into write-offs, overnight stock and empty shelves |
+| Where the saving came from | What each tuning layer was worth: the service level, the case pack and order cap, and the model |
 | If you want the detail | Four collapsed sections: the policy table, how it was tested, method details, and what this does not establish |
 
 ### A tour of the page
 
-![The service-level dial: a rule picker set to "Average forecast plus safety stock", a slider at -0.250 extra days of cover, three readouts showing 0.0840 cost per unit of demand, 97.03% of demand met and 1.88% thrown away, and a line chart of cost against the setting with a clear trough at -0.250 days.](docs/images/service_level_dial.png)
+![The result in one picture: a line chart of waste against the share of demand met for four ordering rules. The rule-of-thumb line sits far above the rest, and the recommended rule is drawn as a heavy line along the bottom.](docs/images/waste_at_matched_service.png)
 
-*The dial is the finding made touchable. It snaps to the settings the simulator
-actually priced, so every cost on screen is a number a run produced.*
-
-![A stacked bar chart of cost per unit of demand at ten dial settings, split into demand that found an empty shelf, stock thrown away at expiry, and stock held overnight. Lost sales dominate at -1.000 days and overnight stock dominates at +3.000 days.](docs/images/cost_breakdown.png)
-
-*Why the curve has a bottom: turning the dial up buys fewer lost sales and pays for it
-in write-offs and overnight stock.*
+*The hero chart. Held to the same 97% of demand met, ordering last week's sales throws
+away 14.7% of what it receives against 1.88% for the recommended rule.*
 
 ![The recommended action panel: order to the average forecast minus 0.26 days of cover, with two cards beside it headed "Reported, not adopted: the pack size" and "Measured, not relied on: the cheapest percentile".](docs/images/recommended_action.png)
 
-*The recommendation a planner could act on, with the two results that look like
+*What a planner could act on tomorrow, with the two results that look like
 recommendations and are deliberately not presented as ones.*
 
-![Two charts: waste against share of demand met for four ordering rules, where the rule-of-thumb line sits far above the three forecast lines; and a bar chart showing the service level took out 43.8% of the cost, the case pack and order cap 2.2%, and the model hyperparameters 1.1%.](docs/images/waste_at_matched_service.png)
+![The service-level dial: a rule picker set to "Average forecast plus safety stock", a slider at -0.250 extra days of cover, three readouts showing 0.0840 cost per unit of demand, 97.03% of demand met and 1.88% thrown away, and a line chart of cost against the setting with a clear trough at -0.250 days.](docs/images/service_level_dial.png)
 
-*Held to the same 97% of demand met, the rule of thumb throws away 14.7% against 1.88%.
-Below it, where the saving actually came from: the setting, not the model.*
+*The finding made touchable. The dial snaps to the settings the simulator actually
+priced, so every cost on screen is a number a run produced.*
+
+![A bar chart of the share of cost each tuning layer removed: the service level 43.8%, the case pack and order cap 2.2%, and the model hyperparameters 1.1%.](docs/images/tuning_layers.png)
+
+*Where the saving came from. The expensive layer to tune is the model, and it is the
+one that bought the least.*
 
 Run it locally instead:
 
