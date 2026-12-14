@@ -1,0 +1,5 @@
+step,layer,label,tried,setting,cost_per_unit_demand,fill_rate,waste_rate,trials,change,measured_against,composes
+0,shipped,Phase 5 settings,"The newsvendor critical ratio, case pack 1.0",critical ratio per series,0.15870537287291056,0.9921390066641894,0.0888028749329506,0,0.0,the settings Phase 5 shipped,true
+1,service_level,+ service level,safety days over the folds,safety_days -0.260,0.08926026471722445,0.9653866498068591,0.01924317793918676,60,-0.437572508722165,the row above,true
+2,supply,+ case pack and order cap,"Case pack 0.1 to 2.0, order cap 1.5x to 8x mean demand","case_pack 0.633, cap 6.99x",0.08733075535947873,0.9585000896296548,0.01212848391873784,40,-0.021616666316847506,the row above,true
+3,model,+ model hyperparameters,"num_leaves, learning_rate, n_estimators, min_child_samples, colsample_bytree, subsample","num_leaves 43, learning_rate 0.023279108396863642, n_estimators 400, min_child_samples 162, colsample_bytree 0.6853541414319662, subsample 0.7808495847270732",0.08828661320042044,0.9657293746263874,0.018389423586708642,8,-0.01090800615356145,the shipped model under the same settings,false

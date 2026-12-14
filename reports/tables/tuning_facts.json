@@ -1,0 +1,346 @@
+{
+  "tuned_on": [
+    "fold_1",
+    "fold_2",
+    "fold_3"
+  ],
+  "reported_on": "eval",
+  "trusted_quantile_floor": 0.5,
+  "plan": {
+    "shelf_life_days": 3,
+    "lead_time_days": 1,
+    "case_pack": 1.0
+  },
+  "recommended_policy": "mean_plus_safety",
+  "recommended_setting": {
+    "dial": "safety_days",
+    "value": -0.259842528324355
+  },
+  "service_level": {
+    "last_week": {
+      "dial": "multiplier",
+      "setting": 1.1406929092543818,
+      "cost_per_unit_demand": 0.14130695132985857,
+      "fill_rate": 0.9269122098760062,
+      "waste_rate": 0.04483016307267395,
+      "fold_spread": 0.10328902791098218,
+      "trusted": true,
+      "unconstrained_setting": 1.1406929092543818,
+      "unconstrained_cost": 0.14130695132985857,
+      "unconstrained_trusted": true,
+      "shipped_cost": 0.14476475171405484,
+      "shipped_fill_rate": 0.9075108179717613,
+      "shipped_waste_rate": 0.031092222908922284,
+      "saving_against_shipped": 0.023885651329173384,
+      "trials": 60
+    },
+    "mean_plus_safety": {
+      "dial": "safety_days",
+      "setting": -0.259842528324355,
+      "cost_per_unit_demand": 0.08926026471722445,
+      "fill_rate": 0.9653866498068591,
+      "waste_rate": 0.01924317793918676,
+      "fold_spread": 0.1645835504381859,
+      "trusted": true,
+      "unconstrained_setting": -0.259842528324355,
+      "unconstrained_cost": 0.08926026471722445,
+      "unconstrained_trusted": true,
+      "shipped_cost": 0.15870537287291056,
+      "shipped_fill_rate": 0.9921390066641894,
+      "shipped_waste_rate": 0.0888028749329506,
+      "saving_against_shipped": 0.437572508722165,
+      "trials": 60
+    },
+    "newsvendor_raw": {
+      "dial": "service_level",
+      "setting": 0.5215796813153114,
+      "cost_per_unit_demand": 0.09409416663604575,
+      "fill_rate": 0.9632570827734677,
+      "waste_rate": 0.021663592736284036,
+      "fold_spread": 0.16672422102169504,
+      "trusted": true,
+      "unconstrained_setting": 0.5215796813153114,
+      "unconstrained_cost": 0.09409416663604575,
+      "unconstrained_trusted": true,
+      "shipped_cost": 0.11046316266497623,
+      "shipped_fill_rate": 0.9809142963180274,
+      "shipped_waste_rate": 0.0444656097198124,
+      "saving_against_shipped": 0.14818511107251214,
+      "trials": 60
+    },
+    "newsvendor_recovered": {
+      "dial": "service_level",
+      "setting": 0.5007273851527148,
+      "cost_per_unit_demand": 0.09495041139558417,
+      "fill_rate": 0.9768704778082783,
+      "waste_rate": 0.03027314263164407,
+      "fold_spread": 0.248495010997822,
+      "trusted": true,
+      "unconstrained_setting": 0.32969886812365756,
+      "unconstrained_cost": 0.08994099797133324,
+      "unconstrained_trusted": false,
+      "shipped_cost": 0.14256463904727865,
+      "shipped_fill_rate": 0.9919356712654498,
+      "shipped_waste_rate": 0.07493543615996615,
+      "saving_against_shipped": 0.3339834335490737,
+      "trials": 60
+    }
+  },
+  "supply": {
+    "last_week": {
+      "case_pack": 1.161719504522857,
+      "max_order_demand_multiple": 3.103194755859878,
+      "cost_per_unit_demand": 0.13936166737574177,
+      "fill_rate": 0.9265358768963952,
+      "waste_rate": 0.040768866808642626,
+      "fold_spread": 0.07134431325385035,
+      "shipped_cost": 0.14130695132985857,
+      "saving_against_shipped": 0.013766371263476273,
+      "trials": 40
+    },
+    "mean_plus_safety": {
+      "case_pack": 0.6328287642109358,
+      "max_order_demand_multiple": 6.985726144471641,
+      "cost_per_unit_demand": 0.08733075535947873,
+      "fill_rate": 0.9585000896296548,
+      "waste_rate": 0.01212848391873784,
+      "fold_spread": 0.11029445558021611,
+      "shipped_cost": 0.08926026471722445,
+      "saving_against_shipped": 0.021616666316847506,
+      "trials": 40
+    },
+    "newsvendor_raw": {
+      "case_pack": 0.6560879119637293,
+      "max_order_demand_multiple": 6.082462737292179,
+      "cost_per_unit_demand": 0.09178538627763458,
+      "fill_rate": 0.9569131890959511,
+      "waste_rate": 0.014209030642681994,
+      "fold_spread": 0.10221398585842824,
+      "shipped_cost": 0.09409416663604575,
+      "saving_against_shipped": 0.02453691276465082,
+      "trials": 40
+    },
+    "newsvendor_recovered": {
+      "case_pack": 0.3120192221635309,
+      "max_order_demand_multiple": 6.811133162199014,
+      "cost_per_unit_demand": 0.08615999411282267,
+      "fill_rate": 0.9660537440406143,
+      "waste_rate": 0.01314995071920945,
+      "fold_spread": 0.16089368741148474,
+      "shipped_cost": 0.09495041139558417,
+      "saving_against_shipped": 0.09257903313487188,
+      "trials": 40
+    }
+  },
+  "model": {
+    "lgbm_recovered_conformal": {
+      "target": "demand_recovered",
+      "params": {
+        "num_leaves": 43,
+        "learning_rate": 0.023279108396863642,
+        "n_estimators": 400,
+        "min_child_samples": 162,
+        "colsample_bytree": 0.6853541414319662,
+        "subsample": 0.7808495847270732
+      },
+      "shipped_params": {
+        "num_leaves": 63,
+        "learning_rate": 0.08,
+        "n_estimators": 400,
+        "min_child_samples": 50,
+        "colsample_bytree": 0.8,
+        "subsample": 0.8
+      },
+      "cost_per_unit_demand": 0.08828661320042044,
+      "pinball_mean": 0.12009044349692527,
+      "shipped_cost": 0.08926026471722445,
+      "shipped_pinball": 0.1223345507938353,
+      "saving_against_shipped": 0.01090800615356145,
+      "beat_shipped": true,
+      "trials": 8
+    }
+  },
+  "trials_run": {
+    "service_level": 240,
+    "supply": 160,
+    "model": 8
+  },
+  "confirmation": {
+    "split": "eval",
+    "series": 50000,
+    "days": 5,
+    "first_day": "2024-06-26",
+    "last_day": "2024-06-30",
+    "policies": [
+      {
+        "policy": "last_week",
+        "label": "Order last week's sales",
+        "dial": "multiplier",
+        "tuned_setting": 1.1406929092543818,
+        "fold_cost": 0.14130695132985857,
+        "eval_cost_shipped": 0.1450427908570703,
+        "eval_cost_tuned": 0.14232983539490546,
+        "eval_fill_rate_shipped": 0.9117614109800934,
+        "eval_fill_rate_tuned": 0.9317541482678835,
+        "eval_waste_rate_shipped": 0.03241106241212822,
+        "eval_waste_rate_tuned": 0.047447361091853865,
+        "saving_against_shipped": 0.01870451779184449,
+        "held_up": true
+      },
+      {
+        "policy": "mean_plus_safety",
+        "label": "Average forecast plus safety stock",
+        "dial": "safety_days",
+        "tuned_setting": -0.259842528324355,
+        "fold_cost": 0.08926026471722445,
+        "eval_cost_shipped": 0.14640063601430384,
+        "eval_cost_tuned": 0.0839857377839917,
+        "eval_fill_rate_shipped": 0.9935381462318972,
+        "eval_fill_rate_tuned": 0.9697493483274121,
+        "eval_waste_rate_shipped": 0.08002337798492416,
+        "eval_waste_rate_tuned": 0.01852842078140776,
+        "saving_against_shipped": 0.4263294199364953,
+        "held_up": true
+      },
+      {
+        "policy": "newsvendor_raw",
+        "label": "Newsvendor on recorded sales",
+        "dial": "service_level",
+        "tuned_setting": 0.5215796813153114,
+        "fold_cost": 0.09409416663604575,
+        "eval_cost_shipped": 0.10351741989797417,
+        "eval_cost_tuned": 0.0879250724625779,
+        "eval_fill_rate_shipped": 0.9846422512270614,
+        "eval_fill_rate_tuned": 0.9663382533418705,
+        "eval_waste_rate_shipped": 0.041403894608115055,
+        "eval_waste_rate_tuned": 0.020186393961982126,
+        "saving_against_shipped": 0.15062534837869745,
+        "held_up": true
+      },
+      {
+        "policy": "newsvendor_recovered",
+        "label": "Newsvendor on recovered demand",
+        "dial": "service_level",
+        "tuned_setting": 0.5007273851527148,
+        "fold_cost": 0.09495041139558417,
+        "eval_cost_shipped": 0.13821769368874745,
+        "eval_cost_tuned": 0.08860510929898334,
+        "eval_fill_rate_shipped": 0.994150261874337,
+        "eval_fill_rate_tuned": 0.9804438629424371,
+        "eval_waste_rate_shipped": 0.0719895944592445,
+        "eval_waste_rate_tuned": 0.028029381947418632,
+        "saving_against_shipped": 0.35894524836658565,
+        "held_up": true
+      }
+    ],
+    "recommended": {
+      "policy": "mean_plus_safety",
+      "label": "Average forecast plus safety stock",
+      "dial": "safety_days",
+      "tuned_setting": -0.259842528324355,
+      "fold_cost": 0.08926026471722445,
+      "eval_cost_shipped": 0.14640063601430384,
+      "eval_cost_tuned": 0.0839857377839917,
+      "eval_fill_rate_shipped": 0.9935381462318972,
+      "eval_fill_rate_tuned": 0.9697493483274121,
+      "eval_waste_rate_shipped": 0.08002337798492416,
+      "eval_waste_rate_tuned": 0.01852842078140776,
+      "saving_against_shipped": 0.4263294199364953,
+      "held_up": true
+    },
+    "held_up_everywhere": true
+  },
+  "pack_crosscheck": {
+    "packs": [
+      0.6328287642109358,
+      1.0
+    ],
+    "cheapest_policy_at_pack": {
+      "0.632829": "mean_plus_safety",
+      "1": "mean_plus_safety"
+    },
+    "ranking_is_stable": true,
+    "rows": [
+      {
+        "policy": "last_week",
+        "label": "Order last week's sales",
+        "case_pack": 0.6328287642109358,
+        "setting": 1.1406929092543818,
+        "cost_per_unit_demand": 0.14389578034529857,
+        "fill_rate": 0.9133598574724491,
+        "waste_rate": 0.03268025323021527,
+        "fold_spread": 0.12142621811957514
+      },
+      {
+        "policy": "last_week",
+        "label": "Order last week's sales",
+        "case_pack": 1.0,
+        "setting": 1.1406929092543818,
+        "cost_per_unit_demand": 0.14130695132985857,
+        "fill_rate": 0.9269122098760062,
+        "waste_rate": 0.04483016307267395,
+        "fold_spread": 0.10328902791098218
+      },
+      {
+        "policy": "mean_plus_safety",
+        "label": "Average forecast plus safety stock",
+        "case_pack": 0.6328287642109358,
+        "setting": -0.259842528324355,
+        "cost_per_unit_demand": 0.08737350885863136,
+        "fill_rate": 0.9584317294365365,
+        "waste_rate": 0.012088908946505963,
+        "fold_spread": 0.11212272571192343
+      },
+      {
+        "policy": "mean_plus_safety",
+        "label": "Average forecast plus safety stock",
+        "case_pack": 1.0,
+        "setting": -0.259842528324355,
+        "cost_per_unit_demand": 0.08926026471722445,
+        "fill_rate": 0.9653866498068591,
+        "waste_rate": 0.01924317793918676,
+        "fold_spread": 0.1645835504381859
+      },
+      {
+        "policy": "newsvendor_raw",
+        "label": "Newsvendor on recorded sales",
+        "case_pack": 0.6328287642109358,
+        "setting": 0.5215796813153114,
+        "cost_per_unit_demand": 0.09184467808402805,
+        "fill_rate": 0.9561980765114174,
+        "waste_rate": 0.013654496879618169,
+        "fold_spread": 0.09852522617339433
+      },
+      {
+        "policy": "newsvendor_raw",
+        "label": "Newsvendor on recorded sales",
+        "case_pack": 1.0,
+        "setting": 0.5215796813153114,
+        "cost_per_unit_demand": 0.09409416663604575,
+        "fill_rate": 0.9632570827734677,
+        "waste_rate": 0.021663592736284036,
+        "fold_spread": 0.16672422102169504
+      },
+      {
+        "policy": "newsvendor_recovered",
+        "label": "Newsvendor on recovered demand",
+        "case_pack": 0.6328287642109358,
+        "setting": 0.5007273851527148,
+        "cost_per_unit_demand": 0.08827490095414171,
+        "fill_rate": 0.9721555273722284,
+        "waste_rate": 0.01944906248895704,
+        "fold_spread": 0.2080650980707933
+      },
+      {
+        "policy": "newsvendor_recovered",
+        "label": "Newsvendor on recovered demand",
+        "case_pack": 1.0,
+        "setting": 0.5007273851527148,
+        "cost_per_unit_demand": 0.09495041139558417,
+        "fill_rate": 0.9768704778082783,
+        "waste_rate": 0.03027314263164407,
+        "fold_spread": 0.248495010997822
+      }
+    ]
+  }
+}

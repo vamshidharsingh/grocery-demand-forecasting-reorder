@@ -3,10 +3,10 @@
 Recovers the grocery demand that stockouts hide, forecasts it as a range rather than
 a single number, and turns that into daily reorder quantities for perishable goods.
 
-> **Status: Phase 5 of 8 complete** — data contract, verification, exploration,
-> demand recovery, probabilistic forecasting, the reorder engine and the stock
-> simulator. Tuning, the API and the dashboard follow. Every number in this README
-> was produced by a run and is reproducible with `make all`.
+> **Status: Phase 6 of 8 complete** — data contract, verification, exploration,
+> demand recovery, probabilistic forecasting, the reorder engine, the stock simulator
+> and tuning. The API and the dashboard follow. Every number in this README was
+> produced by a run and is reproducible with `make all`.
 
 ## The result
 
@@ -26,10 +26,10 @@ Two further results from the same run:
 - **Undoing the censoring pays.** At every fill rate both models can reach, ordering
   on recovered demand wastes 17% to 21% less than ordering on recorded sales — 1.38%
   against 1.73% at a 96% fill rate, 4.63% against 5.88% at 99%.
-- **The service level matters more than the model.** Every policy is cheapest at a
-  setting well below the one the newsvendor formula picks. Tuned, ordering on
-  recovered demand is the cheapest of the four; left at the formula's setting, it is
-  not. Phase 6 fits the setting to simulated cost.
+- **The service level matters more than the model.** Fitting one dial to simulated
+  cost on three earlier weeks takes **42.6% off the cost** of the best policy on the
+  held-out week. Tuning the LightGBM hyperparameters on top of it is worth about a
+  hundredth of that.
 
 ## The problem
 
@@ -81,8 +81,8 @@ run, because nothing downstream would look wrong if they drifted.
 | 3. Probabilistic forecasting | Baselines, LightGBM quantile model, conformal intervals, rolling-origin backtest, the recovery ablation | Done |
 | 4. Reorder engine | Newsvendor critical ratio, FIFO age batches, lead time, case packs | Done |
 | 5. Inventory simulator | Four policies on one demand stream, waste against fill rate | Done |
-| 6. Tuning | Optuna on simulated cost, tracked in MLflow | Next |
-| 7. API and dashboard | FastAPI plus a Streamlit dashboard | |
+| 6. Tuning | Optuna on simulated cost over the rolling folds, tracked in MLflow | Done |
+| 7. API and dashboard | FastAPI plus a Streamlit dashboard | Next |
 | 8. Deployment | Precomputed demo slice, Docker image, live URL | |
 
 ### Data contract
@@ -357,6 +357,86 @@ rather than flattering. Shelf life and lead time are a single assumed profile ap
 to every product. Full reasoning, including a Phase 4 bug this phase uncovered, in
 [ADR 0009](docs/decisions/0009-what-the-orders-are-worth.md).
 
+## Tuning: the dial, then the pack, then the model
+
+Phase 5 ended with a prediction: the newsvendor formula over-orders on a shelf that
+is re-ordered daily, so the service level should be the first thing tuned and the
+model the last. Phase 6 tested that with Optuna against simulated cost, in that
+order, and stopped to report at each layer rather than only at the end.
+
+**Everything was tuned on three rolling-origin weeks inside the training split. The
+held-out week was read once, afterwards, and nothing was re-tuned on what it said.**
+`fresh confirm` reads the settings out of `reports/tables/tuning_facts.json` rather
+than taking them as arguments, so an evaluation number cannot be quoted for a
+setting that was never written down as a decision first.
+
+![Relative cost per unit of demand against the fill rate each setting delivered, for four ordering policies. Every policy traces a U: cost falls as the service level drops, reaches a minimum around a 96% fill rate, then rises steeply. A cross marks where each policy ships today, high up the right-hand wall of its curve.](reports/figures/tuning_cost_against_service.png)
+
+*Every Optuna trial of the service-level layer. The crosses are where each policy
+ships; the rings are where its study settled. All four ship on the steep right-hand
+wall of their own cost curve.*
+
+### What each layer was worth
+
+![Horizontal bars of relative cost per unit of demand, one per tuning layer, each adding one tuned setting to the one above it. The first drop, from tuning the service level, is far larger than the two below it.](reports/figures/tuning_what_each_layer_bought.png)
+
+Tuning the two settings that stack takes the cost of the shipped policy from 0.1587
+to 0.0873 on the folds, a 45% reduction. The service level is 43.8 points of that
+and the case pack and order cap are 2.2.
+
+The model layer is reported separately because it was priced at the case pack that
+ships rather than the one the layer above chose, so it is a controlled comparison
+against the shipped model rather than a fourth rung on this ladder. Its answer:
+**eight trials, 1.1% cheaper, with every parameter moving towards a smaller and more
+regularised model rather than a bigger one.** Simulated cost and pinball loss ranked
+all eight trials identically.
+
+![Simulated cost for each of eight LightGBM hyperparameter trials, against a dashed line marking the configuration already shipped. Three trials beat it, the best by about one per cent.](reports/figures/tuning_model_trials.png)
+
+### The honest answer was the simple policy
+
+The policy that wins is **the average forecast plus a safety stock** — it sums the
+median column over the coverage window and adds a cushion, and the tuned cushion is
+*negative*: a quarter of a day's demand below the median. It never reads between two
+fitted percentiles, which matters, because the newsvendor policies do.
+
+Phase 3 measured this model's lower tail as badly calibrated, and
+`TRUSTED_QUANTILE_FLOOR = 0.5` records the line. The search was allowed below it
+anyway, because stopping at 0.5 would have reported 0.5 as the optimum and hidden
+the fact that the curve is still falling there. It is:
+
+- The newsvendor on recovered demand has a real minimum at **quantile 0.330, costing
+  0.0899**, with cost rising on both sides of it.
+- At the floor, quantile 0.501, it costs **0.0950 and is still falling.** Its
+  constrained optimum is the constraint, not an optimum.
+- The average-plus-safety policy costs **0.0893** — cheaper than that unconstrained
+  minimum, without reading an uncalibrated quantile at all.
+
+So the simple policy wins outright and no caveat is needed. That is now the fifth
+time in this project that a plainer method has beaten a cleverer one and been kept
+for it, after the Tobit recoverer, ETS, TSB and MinT reconciliation.
+
+### Confirmed once on the held-out week
+
+| Policy | Ships at | Tuned | Saving | Fill rate | Waste |
+|---|---|---|---|---|---|
+| Order last week's sales | 0.1450 | 0.1423 | 1.9% | 93.18% | 4.74% |
+| **Average forecast plus safety stock** | 0.1464 | **0.0840** | **42.6%** | 96.97% | 1.85% |
+| Newsvendor on recorded sales | 0.1035 | 0.0879 | 15.1% | 96.63% | 2.02% |
+| Newsvendor on recovered demand | 0.1382 | 0.0886 | 35.9% | 98.04% | 2.80% |
+
+The tuning held up on every policy. The winning setting was fitted on three weeks in
+June and lands on the evaluation week at 0.0840 — the same cost Phase 5's independent
+sweep of that week found as its minimum, reached without having seen it.
+
+Full reasoning, the dead ends and the limits in
+[ADR 0010](docs/decisions/0010-tuning-the-dial-before-the-model.md). Every trial of
+every layer is in `reports/tables/tuning_trials_*.csv` and tracked in MLflow:
+
+```bash
+mlflow ui --backend-store-uri sqlite:///mlflow.db
+```
+
 ## Run it
 
 ```bash
@@ -368,8 +448,8 @@ make all
 ```
 
 `make all` goes from a clean checkout to the reports: install, download, prepare,
-validate, explore, recover, backtest, train, reorder, lint, type check, test. The download is 115 MB and the full
-pipeline fits in 16 GB of RAM.
+validate, explore, recover, backtest, train, reorder, simulate, tune, lint, type
+check, test. The download is 115 MB and the full pipeline fits in 16 GB of RAM.
 
 Individual steps:
 
@@ -409,13 +489,19 @@ Individual steps:
 .venv/bin/fresh simulate --split eval
 ```
 
+```bash
+.venv/bin/fresh tune
+```
+
 `fresh backtest` scores every forecaster on rolling weeks inside the training split
 and takes about 20 minutes. `fresh train` fits on the full training split and scores
 the held-out week once. Add `--no-slow-models` to skip ETS and TSB, which fit one
 model per series. `fresh reorder` turns a forecast set into orders in a few seconds,
 and `fresh reorder --series N` explains one store-product's order in a sentence.
 `fresh simulate` runs the four policies and their sweeps through the shelf in
-about fifteen seconds.
+about fifteen seconds. `fresh tune` fits the service level and the supply choices in
+about three minutes and then refits the model once per trial, which is the slow part;
+`fresh tune --layer service-level` runs only the layer the money is in.
 
 ## Project structure
 
@@ -439,6 +525,8 @@ fresh/
   reorder_report.py  Runs the policy over a forecast set and writes its figures
   simulate.py    The day-by-day shelf, the four policies and the cost scoring
   simulate_report.py Runs the policies and sweeps and writes the result figures
+  tune.py        The tuning objective, the search spaces and the MLflow record
+  tune_report.py Runs the three tuning layers and writes what each one bought
   eda.py         Exploration figures and tables
   charts.py      Shared figure style
   cli.py         The `fresh` command line
@@ -447,12 +535,13 @@ configs/
   supply.yaml    Shelf life, lead time, case packs and relative costs. All assumptions
 docs/
   data_card.md   Source, licence, verified facts and known gaps
+  model_card.md  What the two models are, what they score and what they cannot do
   decisions/     Short records of the real choices and why
 reports/
   validation/    The data contract's output
   figures/       Figures used here and in the dashboard
   tables/        Numbers behind the figures, as CSV and JSON
-tests/           154 tests on a synthetic fixture, so CI never downloads the dataset
+tests/           177 tests on a synthetic fixture, so CI never downloads the dataset
 ```
 
 ## Data
@@ -495,9 +584,15 @@ Streamlit, typer, pydantic. Tooling: uv, ruff, mypy, pytest, GitHub Actions.
 - **The simulated truth is recovered demand**, which the masking test put at 26.8%
   error. Results are reported as gaps between policies rather than as absolute
   performance for that reason.
-- **The service level is not yet tuned.** The newsvendor formula over-orders on a
-  re-ordered perishable shelf; every policy is cheapest below the setting it picks.
-  Phase 6 fits the setting to simulated cost.
+- **The tuned service level is one number for all 50,000 series.** A per-category or
+  per-demand-class service level is the obvious next thing to try and is not tried
+  here; the dataset's category ids are encoded integers, so a per-category setting
+  could be fitted but not explained.
+- **The three tuning folds disagree with each other by more than the policies do.**
+  The spread between the cheapest and dearest fold is 15% to 17% of the pooled cost,
+  against a 5% gap between the best and second-best policy. The ranking is reported
+  because it holds in all three folds individually, not because the pooled average
+  came out ahead.
 
 ## Author
 
