@@ -50,6 +50,16 @@ AUTHOR_LINKEDIN = "https://www.linkedin.com/in/vamshidhars1/"
 DATA_SOURCE = "FreshRetailNet-50K (Dingdong Inc), CC BY 4.0"
 DATA_SOURCE_URL = "https://huggingface.co/datasets/Dingdong-Inc/FreshRetailNet-50K"
 
+# The banner runs navy to cyan across every project in this portfolio, so the three
+# of them read as one body of work. The charts keep the project's own teal accent.
+NAVY = "#0b1f3a"
+CYAN = "#06b6d4"
+
+# Arrows for the card chips. Plain glyphs rather than emoji, which render differently
+# on every platform and read as decoration.
+DOWN = "\u25bc"
+UP = "\u25b2"
+
 # Icons are CSS masks built from data URIs. `st.html` strips inline SVG, so a shape
 # that has to survive into the page goes in as a mask on an empty element.
 _ICONS = {
@@ -109,20 +119,37 @@ html, body, [class*="css"] {{ font-family: 'Inter', -apple-system, BlinkMacSyste
 .stApp {{ background: #f4f7f9; }}
 
 .hero {{
-  background: linear-gradient(135deg, #0f172a 0%, #115e59 58%, {charts.ACCENT} 100%);
-  border-radius: 20px; padding: 30px 34px; margin-bottom: 22px; color: #ffffff;
+  background: linear-gradient(135deg, {NAVY} 0%, {charts.ACCENT} 56%, {CYAN} 100%);
+  border-radius: 20px; padding: 28px 34px 24px 34px; margin-bottom: 22px; color: #ffffff;
   position: relative; overflow: hidden;
 }}
 .hero::after {{
   content: ''; position: absolute; top: -55%; right: -12%; width: 380px; height: 380px;
-  background: radial-gradient(circle, rgba(94,234,212,0.20) 0%, transparent 70%); border-radius: 50%;
+  background: radial-gradient(circle, rgba(6,182,212,0.28) 0%, transparent 70%); border-radius: 50%;
 }}
 .hero-title {{ font-size: 1.55rem; font-weight: 700; line-height: 1.25; margin-bottom: 8px; position: relative; z-index: 1; }}
-.hero-subtitle {{ font-size: 0.92rem; color: #a7f3d6; font-weight: 400; line-height: 1.5; position: relative; z-index: 1; }}
+.hero-subtitle {{ font-size: 0.92rem; color: #cffafe; font-weight: 400; line-height: 1.5; position: relative; z-index: 1; }}
 .hero-phase {{
   display: inline-block; margin-top: 14px; padding: 4px 12px; border-radius: 20px;
   background: rgba(255,255,255,0.14); color: #ffffff; font-size: 0.74rem; font-weight: 600;
   letter-spacing: 0.04em; text-transform: uppercase; position: relative; z-index: 1;
+}}
+.hero-by {{
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 18px;
+  padding-top: 15px; border-top: 1px solid rgba(255,255,255,0.18);
+  position: relative; z-index: 1;
+}}
+.hero-by .by {{ font-size: 0.85rem; font-weight: 600; color: #ffffff; }}
+.hero-by a {{
+  display: inline-flex; align-items: center; gap: 7px; font-size: 0.83rem; font-weight: 600;
+  color: #cffafe !important; text-decoration: none !important;
+}}
+.hero-by a:hover {{ color: #ffffff !important; }}
+.hero-by .logo {{
+  width: 16px; height: 16px; background-color: currentColor;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-size: contain; mask-size: contain;
+  -webkit-mask-position: center; mask-position: center;
 }}
 
 .headline {{
@@ -137,6 +164,12 @@ html, body, [class*="css"] {{ font-family: 'Inter', -apple-system, BlinkMacSyste
   background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%); border: 1px solid #dbe3e8;
   border-radius: 16px; padding: 18px 16px 16px 16px; height: 100%;
   box-shadow: 0 1px 3px rgba(15,23,42,0.04), 0 4px 12px rgba(15,23,42,0.03);
+}}
+/* The headline card is the one number a reader should leave with, so it is the one
+   card that is coloured. Every other card stays neutral or the emphasis means nothing. */
+.kpi.win {{
+  background: linear-gradient(135deg, #ffffff 0%, #effcf9 100%); border-color: #99f6e4;
+  box-shadow: 0 1px 3px rgba(13,148,136,0.08), 0 6px 18px rgba(13,148,136,0.07);
 }}
 /* Cards in a row end level with each other even when one line of text wraps. */
 div[data-testid="stHorizontalBlock"] {{ align-items: stretch; }}
@@ -156,9 +189,18 @@ div[data-testid="stColumn"] [data-testid="stMarkdownContainer"] {{ height: 100%;
   font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
   color: #64748b; line-height: 1.3;
 }}
-.kpi-value {{ font-size: 1.65rem; font-weight: 700; color: {charts.INK}; line-height: 1.2; margin-bottom: 4px; }}
-.kpi-unit {{ font-size: 0.8rem; font-weight: 500; color: #64748b; }}
-.kpi-meaning {{ font-size: 0.8rem; color: #475569; line-height: 1.5; margin-top: 6px; }}
+.kpi-value {{ font-size: 1.7rem; font-weight: 700; color: {charts.INK}; line-height: 1.15; }}
+/* The unit sits under the number rather than beside it: beside it, a long unit wraps
+   onto a second line on its own and reads as a stray word. */
+.kpi-unit {{ display: block; font-size: 0.78rem; font-weight: 500; color: #64748b; margin-top: 3px; }}
+.kpi-delta {{
+  display: inline-block; margin-top: 10px; padding: 3px 10px; border-radius: 999px;
+  font-size: 0.73rem; font-weight: 700; letter-spacing: 0.01em;
+}}
+.kpi-delta.good {{ background: #ecfdf5; color: {charts.GOOD}; }}
+.kpi-delta.bad {{ background: #fef2f2; color: {charts.BAD}; }}
+.kpi-delta.flat {{ background: #f1f5f9; color: #475569; }}
+.kpi-meaning {{ font-size: 0.8rem; color: #475569; line-height: 1.5; margin-top: 10px; }}
 {_icon_css()}
 
 .section-title {{
@@ -294,13 +336,56 @@ def _section(title: str, caption: str) -> None:
     _html(f'<div class="section-title">{title}</div><div class="section-caption">{caption}</div>')
 
 
-def _kpi(icon: str, label: str, value: str, unit: str, meaning: str) -> str:
+def _kpi(
+    icon: str,
+    label: str,
+    value: str,
+    unit: str,
+    meaning: str,
+    delta: str = "",
+    tone: str = "flat",
+    feature: bool = False,
+) -> str:
+    """One card. `delta` is the chip under the number: what it was before, and whether
+    the move was in the good direction. `feature` marks the single card that carries
+    the result, so the colour on the page means something."""
+    chip = f'<div class="kpi-delta {tone}">{delta}</div>' if delta else ""
+    classes = "kpi win" if feature else "kpi"
     return (
-        '<div class="kpi"><div class="kpi-head">'
+        f'<div class="{classes}"><div class="kpi-head">'
         f'<div class="kpi-icon icon-{icon}"></div><div class="kpi-label">{label}</div></div>'
-        f'<div class="kpi-value">{value} <span class="kpi-unit">{unit}</span></div>'
+        f'<div class="kpi-value">{value}<span class="kpi-unit">{unit}</span></div>'
+        f"{chip}"
         f'<div class="kpi-meaning">{meaning}</div></div>'
     )
+
+
+_FRACTIONS = {
+    2: "a half",
+    3: "a third",
+    4: "a quarter",
+    5: "a fifth",
+    6: "a sixth",
+    7: "a seventh",
+    8: "an eighth",
+    9: "a ninth",
+    10: "a tenth",
+    11: "an eleventh",
+    12: "a twelfth",
+}
+
+
+def _fraction(part: float, whole: float) -> str:
+    """ "An eighth" rather than "12.8%", rounded to the nearest whole fraction.
+
+    Written out because a reader feels a fraction and skims a percentage, and computed
+    from the run rather than typed. The article comes with the words, since "a eighth"
+    is the kind of thing a reader notices and a writer does not.
+    """
+    if part <= 0.0 or whole <= 0.0 or part >= whole:
+        return "a fraction"
+    denominator = round(whole / part)
+    return _FRACTIONS.get(denominator, f"one {denominator}th")
 
 
 def _readout(label: str, value: str, delta: str, tone: str) -> str:
@@ -311,7 +396,7 @@ def _readout(label: str, value: str, delta: str, tone: str) -> str:
     )
 
 
-def _axis_y(title: str) -> alt.Axis:
+def _axis_y(title: str, **kwargs: Any) -> alt.Axis:
     """A long Y title lies flat above the labels rather than rotated beside them."""
     return alt.Axis(
         title=title,
@@ -323,6 +408,7 @@ def _axis_y(title: str) -> alt.Axis:
         titleColor=charts.INK,
         labelColor=charts.MUTED,
         gridColor="#e5e7eb",
+        **kwargs,
     )
 
 
@@ -541,42 +627,59 @@ def cost_split_chart(points: list[DialPoint], dial: Dial) -> alt.Chart:
     return cast(alt.Chart, chart)
 
 
-def matched_fill_chart(frame: pl.DataFrame) -> alt.LayerChart:
-    """The project's cleanest comparison: waste at the same service to the shopper."""
+def matched_fill_chart(frame: pl.DataFrame, recommended: str) -> alt.LayerChart:
+    """The project's cleanest comparison: waste at the same service to the shopper.
+
+    Four lines of equal weight make a reader hunt for the point. The recommended rule
+    is drawn heavier and the other three are held back, so the comparison reads in the
+    order it matters without hiding anything.
+    """
     labels = frame.select("policy", "label").unique(maintain_order=True).to_dicts()
     domain = [row["label"] for row in labels]
     colours = [POLICY_COLOURS[row["policy"]] for row in labels]
-    encodings: dict[str, Any] = {
-        "x": alt.X(
-            "fill_rate:Q",
-            axis=_axis_x(
-                "Share of demand met (the shopper's experience)", format=".1%", tickCount=5
+    tooltip = [
+        alt.Tooltip("label:N", title="Ordering rule"),
+        alt.Tooltip("fill_rate:Q", title="Demand met", format=".1%"),
+        alt.Tooltip("waste_rate:Q", title="Thrown away", format=".2%"),
+    ]
+
+    def encodings(legend: bool) -> dict[str, Any]:
+        return {
+            "x": alt.X(
+                "fill_rate:Q",
+                axis=_axis_x(
+                    "Share of demand met (the shopper's experience)", format=".1%", tickCount=5
+                ),
+                scale=alt.Scale(domain=[0.945, 0.995], nice=False),
             ),
-            scale=alt.Scale(domain=[0.945, 0.995], nice=False),
+            "y": alt.Y(
+                "waste_rate:Q",
+                axis=_axis_y("Share of deliveries thrown away at expiry", format=".0%"),
+                scale=alt.Scale(domain=[0.0, 0.16]),
+            ),
+            "color": alt.Color(
+                "label:N",
+                scale=alt.Scale(domain=domain, range=colours),
+                legend=alt.Legend(
+                    title="Ordering rule", orient="bottom", columns=2, labelLimit=320
+                )
+                if legend
+                else None,
+            ),
+        }
+
+    rest = alt.Chart(frame.filter(pl.col("policy") != recommended))
+    best = alt.Chart(frame.filter(pl.col("policy") == recommended))
+    layers = [
+        rest.mark_line(strokeWidth=2, opacity=0.6).encode(**encodings(True)),
+        rest.mark_point(filled=True, size=55, opacity=0.7).encode(
+            **encodings(True), tooltip=tooltip
         ),
-        "y": alt.Y(
-            "waste_rate:Q",
-            axis=_axis_y("Share of deliveries thrown away at expiry"),
-            scale=alt.Scale(domain=[0.0, 0.16]),
-        ),
-        "color": alt.Color(
-            "label:N",
-            scale=alt.Scale(domain=domain, range=colours),
-            legend=alt.Legend(title="Ordering rule", orient="bottom", columns=2, labelLimit=320),
-        ),
-    }
-    base = alt.Chart(frame)
-    line = base.mark_line(strokeWidth=2.5).encode(**encodings)
-    dots = base.mark_point(filled=True, size=70).encode(
-        **encodings,
-        tooltip=[
-            alt.Tooltip("label:N", title="Ordering rule"),
-            alt.Tooltip("fill_rate:Q", title="Demand met", format=".1%"),
-            alt.Tooltip("waste_rate:Q", title="Thrown away", format=".2%"),
-        ],
-    )
+        best.mark_line(strokeWidth=4).encode(**encodings(False)),
+        best.mark_point(filled=True, size=110).encode(**encodings(False), tooltip=tooltip),
+    ]
     chart = (
-        alt.layer(line, dots)
+        alt.layer(*layers)
         .properties(
             width="container",
             height=320,
@@ -644,36 +747,51 @@ def _banner() -> None:
         f'<div class="hero"><div class="hero-title">{PAGE_TITLE}</div>'
         f'<div class="hero-subtitle">{SUBTITLE}</div>'
         '<div class="hero-phase">Demand recovery · Quantile forecasts · Reorder engine '
-        "· Shelf simulator · Tuning</div></div>"
+        "· Shelf simulator · Tuning</div>"
+        '<div class="hero-by">'
+        f'<span class="by">Built by {AUTHOR_NAME}</span>'
+        f'<a href="{AUTHOR_GITHUB}" target="_blank" rel="noopener">'
+        '<span class="logo icon-github"></span>GitHub</a>'
+        f'<a href="{AUTHOR_LINKEDIN}" target="_blank" rel="noopener">'
+        '<span class="logo icon-linkedin"></span>LinkedIn</a>'
+        "</div></div>"
     )
 
 
 def _headline_block(head: Headline, scope: dict[str, Any]) -> None:
+    """One sentence a reader can repeat, and one line saying what it was measured on.
+
+    The before-and-after figures live on the cards underneath rather than in here. A
+    headline that carries every number is a paragraph, and a paragraph is skipped.
+    """
     _html(
         '<div class="headline">'
         f'<div class="headline-main">Fitting one ordering setting on three earlier weeks took '
         f"{as_percent(head.saving)} off the cost of running the shelf on a week the fitting "
         "never saw.</div>"
-        f'<div class="headline-support">Cost per unit of demand fell from '
-        f"{as_cost(head.cost_before)} to {as_cost(head.cost_after)} across "
-        f"{as_count(scope['series'])} store-products over {scope['days']} days "
-        f"({scope['first_day']} to {scope['last_day']}), while "
-        f"{as_percent(head.fill_rate, 2)} of demand was still met and "
-        f"{as_percent(head.waste_rate, 2)} of deliveries were thrown away. "
-        "Cost here is a ratio, not money: the dataset has no prices.</div></div>"
+        f'<div class="headline-support">Measured across {as_count(scope["series"])} '
+        f"store-products over {scope['days']} days "
+        f"({scope['first_day']} to {scope['last_day']}). Cost is a ratio, not money: the "
+        "dataset carries no prices.</div></div>"
     )
 
 
 def _kpi_row(head: Headline, scope: dict[str, Any]) -> None:
     columns = st.columns(4, gap="small")
+    # The fill rate moved down, not up: the fitted setting buys the saving by holding
+    # slightly fewer units. Saying so on the card is the honest reading, and it is the
+    # trade-off the whole page is about.
+    fill_fell = head.fill_rate < head.fill_rate_before
     cards = [
         _kpi(
             "cost",
             "Cost of running the shelf",
             as_cost(head.cost_after),
             "per unit of demand",
-            f"Down {as_percent(head.saving)} from {as_cost(head.cost_before)}. "
-            "Lost sales, write-offs and overnight stock added up as ratios.",
+            "Lost sales, write-offs and overnight stock, added up as ratios.",
+            delta=f"{DOWN} {as_percent(head.saving)} from {as_cost(head.cost_before)}",
+            tone="good",
+            feature=True,
         ),
         _kpi(
             "fill",
@@ -682,22 +800,28 @@ def _kpi_row(head: Headline, scope: dict[str, Any]) -> None:
             "of what shoppers wanted",
             "Counted against recovered demand, so demand hidden by an empty shelf "
             "still counts as missed.",
+            delta=f"{DOWN if fill_fell else UP} from "
+            f"{as_percent(head.fill_rate_before, 2)} before fitting",
+            tone="flat",
         ),
         _kpi(
             "waste",
             "Thrown away",
             as_percent(head.waste_rate, 2),
             "of deliveries",
-            f"Was {as_percent(head.waste_rate_before, 2)} before the setting was fitted, "
-            f"when {as_percent(head.fill_rate_before, 2)} of demand was met.",
+            "Stock that reached its expiry date on the shelf before anyone bought it.",
+            delta=f"{DOWN} from {as_percent(head.waste_rate_before, 2)} before fitting",
+            tone="good",
         ),
         _kpi(
             "scope",
             "Priced on a held-out week",
             as_count(scope["series"]),
             "store-products",
-            f"{scope['days']} days, {as_count(scope['total_demand_units'])} units of demand, "
-            "read once after the settings were fixed.",
+            f"{as_count(scope['total_demand_units'])} units of demand, read once after the "
+            "settings were fixed.",
+            delta=f"{scope['days']} days, held out",
+            tone="flat",
         ),
     ]
     for column, card in zip(columns, cards, strict=True):
@@ -841,14 +965,14 @@ def _action_block(bundle: dict[str, Any]) -> None:
         f'<div class="action-main">Order to the average forecast '
         f"{as_cover_phrase(head.setting, head.dial)}. Spend the next effort on the ordering "
         "settings rather than on the model.</div>"
-        f'<div class="action-body">That setting was fitted on three earlier weeks and, on the '
-        f"held-out week, met {as_percent(head.fill_rate, 2)} of demand while throwing away "
+        f'<div class="action-body">Fitted on three earlier weeks. On the held-out week it met '
+        f"{as_percent(head.fill_rate, 2)} of demand and threw away "
         f"{as_percent(head.waste_rate, 2)} of deliveries, at {as_cost(head.cost_after)} per unit "
-        f"of demand against {as_cost(head.cost_before)} before. Retuning the model's own "
-        f"settings on top of that was worth {as_percent(model['saving'])}: a real improvement, "
-        "kept, and a fortieth of what the ordering setting was worth. The rule that wins is the "
-        "plain one. It adds up the middle forecast, takes a fraction of a day off, and never "
-        "reads a percentile of the forecast at all.</div></div>"
+        f"of demand against {as_cost(head.cost_before)} before.<br>"
+        "The rule that wins is the plain one: it adds up the middle forecast, takes a fraction "
+        "of a day off, and never reads a percentile of the forecast at all. Retuning the model "
+        f"itself was worth {as_percent(model['saving'])} on top \u2014 kept, and a small "
+        "fraction of what the ordering setting was worth.</div></div>"
     )
     left, right = st.columns(2, gap="medium")
     with left:
@@ -874,36 +998,59 @@ def _action_block(bundle: dict[str, Any]) -> None:
         )
 
 
-def _supporting(bundle: dict[str, Any]) -> None:
-    _section(
-        "Two more things the simulation showed",
-        "Both come from the same week, the same 50,000 store-products and the same demand, "
-        "so the only difference between the rules is how much they ordered.",
-    )
+def _hero_chart(bundle: dict[str, Any]) -> None:
+    """The single clearest picture of the result, directly under the cards.
+
+    It needs no control to make its point, which is why it comes before the dial: a
+    reader who moves nothing has still seen the finding.
+    """
+    head: Headline = bundle["headline"]
+    scope = bundle["scope"]
     frame: pl.DataFrame = bundle["matched_fill"]
+    _section(
+        "The result in one picture",
+        f"Every rule ordering for the same {as_count(scope['series'])} store-products, over "
+        "the same days, against the same demand. The only difference between them is how "
+        "much they ordered.",
+    )
     at_97 = {
         row["policy"]: row["waste_rate"]
         for row in frame.filter(pl.col("fill_rate") == 0.97).iter_rows(named=True)
     }
+    rule_of_thumb = at_97["last_week"]
+    ours = at_97[head.policy]
     _chart_card(
         "chart_matched_fill",
         "At the same service to the shopper, forecasting throws away far less",
         "Each rule walked across its own dial until it met the same share of demand. "
-        "Down and to the right is better.",
-        matched_fill_chart(frame),
-        "Hold every rule to meeting 97% of demand and the rule of thumb throws away "
-        f"{as_percent(at_97['last_week'], 1)} of what it receives, against "
-        f"{as_percent(at_97['mean_plus_safety'], 2)} for the recommended rule. Same shoppers "
-        "served, an eighth of the waste. A line stops where that rule cannot reach a higher "
-        "fill rate at any setting.",
+        "Down and to the right is better. The heavy line is the recommended rule.",
+        matched_fill_chart(frame, head.policy),
+        "Hold every rule to meeting 97% of demand and ordering last week's sales throws away "
+        f"{as_percent(rule_of_thumb, 1)} of what it receives, against "
+        f"{as_percent(ours, 2)} for the recommended rule: the same shoppers served for "
+        f"about {_fraction(ours, rule_of_thumb)} of the waste. A line stops where that "
+        "rule cannot reach a higher fill rate at any setting.",
         "Line chart of waste against the share of demand met for four ordering rules; the "
         "rule-of-thumb line sits well above the three forecast lines.",
     )
+
+
+def _supporting(bundle: dict[str, Any]) -> None:
+    _section(
+        "Where the saving actually came from",
+        "Three things were searched against simulated cost on the same three earlier weeks. "
+        "Only one of them mattered.",
+    )
     layers: list[Layer] = bundle["layers"]
+    model = bundle["model"]
     trials = ", ".join(f"{row.trials} trials for {row.label}" for row in layers)
+    # The ratio in the title is read off the two layers rather than written down, so a
+    # rerun that changes either of them cannot leave the heading claiming the old gap.
+    biggest = max(layers, key=lambda row: row.saving)
+    times = round(biggest.saving / model["saving"]) if model["saving"] > 0 else 0
     _chart_card(
         "chart_layers",
-        "The setting was worth forty times what the model was",
+        f"The {biggest.label} was worth about {times} times what the model was",
         "Each layer was searched against simulated cost on three earlier weeks. The first "
         "two stack on each other; the model row is the same comparison run on its own.",
         layer_chart(layers),
@@ -1048,8 +1195,9 @@ def main(root: Path = DEFAULT_TABLES) -> None:
     bundle = _load(str(root), _fingerprint(root))
     _headline_block(bundle["headline"], bundle["scope"])
     _kpi_row(bundle["headline"], bundle["scope"])
-    _dial_section(bundle)
+    _hero_chart(bundle)
     _action_block(bundle)
+    _dial_section(bundle)
     _supporting(bundle)
     _details(bundle)
     _footer()
