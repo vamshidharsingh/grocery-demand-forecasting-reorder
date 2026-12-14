@@ -6,6 +6,11 @@ a single number, and turns that into daily reorder quantities for perishable goo
 **[Open the live dashboard](https://grocery-demand-forecasting-reorder-butzumsxpgk9wsbxy3ezil.streamlit.app)** — the whole result in about 30 seconds, with
 the ordering dial you can turn yourself and watch cost, service and waste move.
 
+![The dashboard's main view: a navy-to-teal banner, a headline saying that fitting one ordering setting on three earlier weeks took 42.6% off the cost of running the shelf, and four cards reading 0.0840 cost per unit of demand, 96.97% of demand met, 1.85% of deliveries thrown away, and 50,000 store-products priced on a held-out week.](docs/images/dashboard_overview.png)
+
+*The page a visitor lands on. One ordering setting, fitted on three earlier weeks, took
+42.6% off the cost of running the shelf on a week the fitting never saw.*
+
 > **Status: complete, 8 phases of 8** — data contract, verification, exploration,
 > demand recovery, probabilistic forecasting, the reorder engine, the stock simulator,
 > tuning, the dashboard and the deployment. Every number in this README was produced
@@ -459,6 +464,28 @@ What is on the page, in the order it appears:
 | Two more things | Waste at a matched service level, and what recovering censored demand is worth |
 | If you want the detail | Four collapsed sections: the policy table, how it was tested, method details, and what this does not establish |
 
+### A tour of the page
+
+![The service-level dial: a rule picker set to "Average forecast plus safety stock", a slider at -0.250 extra days of cover, three readouts showing 0.0840 cost per unit of demand, 97.03% of demand met and 1.88% thrown away, and a line chart of cost against the setting with a clear trough at -0.250 days.](docs/images/service_level_dial.png)
+
+*The dial is the finding made touchable. It snaps to the settings the simulator
+actually priced, so every cost on screen is a number a run produced.*
+
+![A stacked bar chart of cost per unit of demand at ten dial settings, split into demand that found an empty shelf, stock thrown away at expiry, and stock held overnight. Lost sales dominate at -1.000 days and overnight stock dominates at +3.000 days.](docs/images/cost_breakdown.png)
+
+*Why the curve has a bottom: turning the dial up buys fewer lost sales and pays for it
+in write-offs and overnight stock.*
+
+![The recommended action panel: order to the average forecast minus 0.26 days of cover, with two cards beside it headed "Reported, not adopted: the pack size" and "Measured, not relied on: the cheapest percentile".](docs/images/recommended_action.png)
+
+*The recommendation a planner could act on, with the two results that look like
+recommendations and are deliberately not presented as ones.*
+
+![Two charts: waste against share of demand met for four ordering rules, where the rule-of-thumb line sits far above the three forecast lines; and a bar chart showing the service level took out 43.8% of the cost, the case pack and order cap 2.2%, and the model hyperparameters 1.1%.](docs/images/waste_at_matched_service.png)
+
+*Held to the same 97% of demand met, the rule of thumb throws away 14.7% against 1.88%.
+Below it, where the saving actually came from: the setting, not the model.*
+
 Run it locally instead:
 
 ```bash
@@ -611,6 +638,7 @@ docs/
   data_card.md   Source, licence, verified facts and known gaps
   model_card.md  What the two models are, what they score and what they cannot do
   decisions/     Short records of the real choices and why
+  images/        Dashboard screenshots used in this README
 reports/
   validation/    The data contract's output
   figures/       Figures used here and in the dashboard
