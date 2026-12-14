@@ -3,9 +3,9 @@
 Recovers the grocery demand that stockouts hide, forecasts it as a range rather than
 a single number, and turns that into daily reorder quantities for perishable goods.
 
-> **Status: Phase 6 of 8 complete** — data contract, verification, exploration,
-> demand recovery, probabilistic forecasting, the reorder engine, the stock simulator
-> and tuning. The API and the dashboard follow. Every number in this README was
+> **Status: Phase 7 of 8 complete** — data contract, verification, exploration,
+> demand recovery, probabilistic forecasting, the reorder engine, the stock simulator,
+> tuning and the dashboard. Deployment follows. Every number in this README was
 > produced by a run and is reproducible with `make all`.
 
 ## The result
@@ -82,8 +82,8 @@ run, because nothing downstream would look wrong if they drifted.
 | 4. Reorder engine | Newsvendor critical ratio, FIFO age batches, lead time, case packs | Done |
 | 5. Inventory simulator | Four policies on one demand stream, waste against fill rate | Done |
 | 6. Tuning | Optuna on simulated cost over the rolling folds, tracked in MLflow | Done |
-| 7. API and dashboard | FastAPI plus a Streamlit dashboard | Next |
-| 8. Deployment | Precomputed demo slice, Docker image, live URL | |
+| 7. Dashboard | Streamlit app reading the committed result tables, with the service-level dial as a control | Done |
+| 8. Deployment | Pinned requirements, live URL | Next |
 
 ### Data contract
 
@@ -437,6 +437,30 @@ every layer is in `reports/tables/tuning_trials_*.csv` and tracked in MLflow:
 mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
+## The dashboard
+
+A Streamlit page that opens on the result, written for a reader who is not a data
+scientist: the headline saving, four cards, and a dial a visitor can turn to watch
+cost, fill rate and waste move together.
+
+```bash
+.venv/bin/fresh dashboard
+```
+
+The dial is the finding this project exists to show, made touchable. It snaps to the
+settings the simulator actually priced rather than sliding between them, because a
+cost read off a line drawn between two simulated points is a number no run produced.
+
+The page reads only `reports/tables/`, so it needs neither the dataset nor a fitted
+model and starts in about a second. The two things that are easy to quietly drop in
+front of a non-technical audience are on it in plain words: the tuned case pack is
+reported and not adopted, and the newsvendor rules are cheapest below the quantile
+calibration floor, which makes that optimum an extrapolation. A test fails if a
+headline number is ever typed into the page instead of read from a run.
+
+Reasoning, and why there is no REST service, in
+[ADR 0011](docs/decisions/0011-a-dashboard-instead-of-an-api.md).
+
 ## Run it
 
 ```bash
@@ -493,6 +517,10 @@ Individual steps:
 .venv/bin/fresh tune
 ```
 
+```bash
+.venv/bin/fresh dashboard
+```
+
 `fresh backtest` scores every forecaster on rolling weeks inside the training split
 and takes about 20 minutes. `fresh train` fits on the full training split and scores
 the held-out week once. Add `--no-slow-models` to skip ETS and TSB, which fit one
@@ -501,7 +529,10 @@ and `fresh reorder --series N` explains one store-product's order in a sentence.
 `fresh simulate` runs the four policies and their sweeps through the shelf in
 about fifteen seconds. `fresh tune` fits the service level and the supply choices in
 about three minutes and then refits the model once per trial, which is the slow part;
-`fresh tune --layer service-level` runs only the layer the money is in.
+`fresh tune --layer service-level` runs only the layer the money is in. `fresh
+dashboard` serves the dashboard at http://localhost:8501; it reads the committed
+tables in `reports/tables/` and needs neither the dataset nor a fitted model, so it
+runs on a fresh clone the moment those tables are in place.
 
 ## Project structure
 
@@ -527,9 +558,12 @@ fresh/
   simulate_report.py Runs the policies and sweeps and writes the result figures
   tune.py        The tuning objective, the search spaces and the MLflow record
   tune_report.py Runs the three tuning layers and writes what each one bought
+  dashboard.py   The Streamlit page: layout, charts and the service-level dial
+  dashboard_data.py  What the page reads and the arithmetic it does. No Streamlit here
   eda.py         Exploration figures and tables
   charts.py      Shared figure style
   cli.py         The `fresh` command line
+streamlit_app.py The entry script Streamlit Cloud looks for. Three lines
 configs/
   data.yaml      Source, checksums, hour windows, classification cut points
   supply.yaml    Shelf life, lead time, case packs and relative costs. All assumptions
@@ -541,7 +575,7 @@ reports/
   validation/    The data contract's output
   figures/       Figures used here and in the dashboard
   tables/        Numbers behind the figures, as CSV and JSON
-tests/           177 tests on a synthetic fixture, so CI never downloads the dataset
+tests/           194 tests on a synthetic fixture, so CI never downloads the dataset
 ```
 
 ## Data
@@ -554,8 +588,8 @@ and verifies their SHA256. Full detail in [`docs/data_card.md`](docs/data_card.m
 
 ## Tech stack
 
-Python 3.12, polars, pandera, LightGBM, statsforecast, Optuna, MLflow, FastAPI,
-Streamlit, typer, pydantic. Tooling: uv, ruff, mypy, pytest, GitHub Actions.
+Python 3.12, polars, pandera, LightGBM, statsforecast, Optuna, MLflow, Streamlit,
+Altair, typer, pydantic. Tooling: uv, ruff, mypy, pytest, GitHub Actions.
 
 ## Limitations
 
