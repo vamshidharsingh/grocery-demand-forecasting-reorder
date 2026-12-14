@@ -1,0 +1,27 @@
+# What Streamlit Community Cloud installs to serve the dashboard.
+#
+# This is not the project's dependency list — that is `pyproject.toml`, and it
+# includes the training stack. The deployed app reads the committed result
+# tables under `reports/tables/` and never trains, so LightGBM, statsforecast,
+# Optuna and MLflow are deliberately absent: installing a training stack to
+# draw a line chart costs minutes of build time on every deploy and buys
+# nothing. Verified by running the page end to end in a clean environment
+# holding only the lines below.
+#
+# Versions are the ones the project was developed and tested against, pinned
+# exactly so a deploy cannot pick up a different Altair or Streamlit than the
+# one the layout was checked at. Choose Python 3.12 in the app's Advanced
+# settings to match; Community Cloud takes the Python version from there and
+# not from a file in the repository.
+#
+# The macOS Intel pins in `pyproject.toml` (llvmlite, cryptography) are not
+# repeated here. They exist for a platform this host is not — Community Cloud
+# runs Debian Linux — and both packages belong to the training stack anyway.
+
+streamlit==1.68.0          # the app itself; brings numpy and pyarrow with it
+altair==6.4.0              # the four charts on the page
+polars==2.2.0              # reads reports/tables/*.csv
+pyyaml==6.0.4              # reads configs/*.yaml through fresh/config.py
+pydantic==2.14.4           # the config models in fresh/config.py
+pydantic-settings==2.16.4  # the settings base class those models use
+matplotlib==3.11.2         # fresh/charts.py, for the colour constants the page shares with the report figures

@@ -3,10 +3,10 @@
 Recovers the grocery demand that stockouts hide, forecasts it as a range rather than
 a single number, and turns that into daily reorder quantities for perishable goods.
 
-> **Status: Phase 7 of 8 complete** — data contract, verification, exploration,
+> **Status: complete, 8 phases of 8** — data contract, verification, exploration,
 > demand recovery, probabilistic forecasting, the reorder engine, the stock simulator,
-> tuning and the dashboard. Deployment follows. Every number in this README was
-> produced by a run and is reproducible with `make all`.
+> tuning, the dashboard and the deployment. Every number in this README was produced
+> by a run and is reproducible with `make all`.
 
 ## The result
 
@@ -533,6 +533,26 @@ about three minutes and then refits the model once per trial, which is the slow 
 dashboard` serves the dashboard at http://localhost:8501; it reads the committed
 tables in `reports/tables/` and needs neither the dataset nor a fitted model, so it
 runs on a fresh clone the moment those tables are in place.
+
+### Deploying it
+
+The dashboard is deployed on Streamlit Community Cloud from this repository's `main`
+branch, entry script `streamlit_app.py`, Python 3.12. Community Cloud takes the Python
+version from the app's advanced settings rather than from a file, so it has to be set
+there by hand.
+
+The deployed app installs `requirements.txt`, which is deliberately shorter than
+`pyproject.toml`: seven packages, no training stack, because the page reads the
+committed tables and never fits a model. Before a push that touches the dashboard or
+its dependencies, check that the short list is still enough by building an environment
+from it alone and running the page end to end:
+
+```bash
+python3.12 -m venv /tmp/deploycheck && /tmp/deploycheck/bin/pip install -r requirements.txt && /tmp/deploycheck/bin/python -c "import sys; sys.path.insert(0, '.'); from streamlit.testing.v1 import AppTest; at = AppTest.from_file('streamlit_app.py', default_timeout=120); at.run(); print('exceptions:', [str(e.value) for e in at.exception])"
+```
+
+Why Community Cloud and not a container, which is what the brief asked for, is in
+[ADR 0012](docs/decisions/0012-deployed-on-streamlit-community-cloud-not-in-a-container.md).
 
 ## Project structure
 
