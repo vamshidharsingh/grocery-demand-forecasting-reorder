@@ -6,7 +6,7 @@ FRESH := .venv/bin/fresh
 UV := uv
 
 .DEFAULT_GOAL := help
-.PHONY: help venv install data validate eda recover backtest train reorder simulate tune lint typecheck test check all clean
+.PHONY: help venv install data validate eda recover backtest train reorder simulate tune dashboard lint typecheck test check all clean
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -45,6 +45,9 @@ simulate: ## Run the ordering policies through the shelf and price them
 
 tune: ## Tune the service level, the supply choices and the model on the folds
 	$(FRESH) tune
+
+dashboard: ## Serve the dashboard from the committed result tables
+	$(FRESH) dashboard
 
 lint: ## Lint and check formatting
 	.venv/bin/ruff check .

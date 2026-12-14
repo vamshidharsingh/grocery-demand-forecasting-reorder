@@ -315,6 +315,35 @@ def confirm_cmd(split: ForecastSetOption = "eval") -> None:
             typer.echo(f"{key}: {path}")
 
 
+@app.command("dashboard")
+def dashboard_cmd(
+    port: Annotated[int, typer.Option("--port", help="Port to serve the dashboard on.")] = 8501,
+    headless: Annotated[
+        bool, typer.Option("--headless", help="Do not open a browser window.")
+    ] = False,
+) -> None:
+    """Serve the dashboard locally from the committed result tables."""
+    import subprocess
+    import sys
+
+    from fresh.config import REPO_ROOT
+
+    # Streamlit owns the process once it starts, so this hands over rather than
+    # returning. Going through `-m streamlit` keeps it on this interpreter's venv.
+    command = [
+        sys.executable,
+        "-m",
+        "streamlit",
+        "run",
+        str(REPO_ROOT / "streamlit_app.py"),
+        "--server.port",
+        str(port),
+        "--server.headless",
+        "true" if headless else "false",
+    ]
+    raise typer.Exit(subprocess.call(command, cwd=REPO_ROOT))
+
+
 @app.callback()
 def main(
     log_level: Annotated[
