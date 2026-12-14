@@ -349,3 +349,23 @@ def test_no_result_is_typed_into_the_page() -> None:
         source = (REPO_ROOT / module).read_text()
         for number in typed:
             assert number not in source, f"{number} is typed into {module}"
+
+
+def test_the_page_renders_end_to_end_on_synthetic_tables(tables: Path) -> None:
+    """A smoke test with a real Streamlit runtime, on the fixture rather than the dataset.
+
+    Everything above checks the numbers. This checks that the page draws at all: that
+    every chart compiles, every container key resolves and no section raises on data
+    it has never seen.
+    """
+    from streamlit.testing.v1 import AppTest
+
+    script = (
+        "from pathlib import Path\n"
+        "from fresh.dashboard import main\n"
+        f"main(Path({str(tables)!r}))\n"
+    )
+    app = AppTest.from_string(script, default_timeout=120).run()
+    assert not app.exception
+    assert app.selectbox.values == ["Average forecast plus safety stock"]
+    assert "42.6%" in "".join(block.value for block in app.markdown)
