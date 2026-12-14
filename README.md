@@ -83,7 +83,7 @@ run, because nothing downstream would look wrong if they drifted.
 | 5. Inventory simulator | Four policies on one demand stream, waste against fill rate | Done |
 | 6. Tuning | Optuna on simulated cost over the rolling folds, tracked in MLflow | Done |
 | 7. Dashboard | Streamlit app reading the committed result tables, with the service-level dial as a control | Done |
-| 8. Deployment | Pinned requirements, live URL | Next |
+| 8. Deployment | Pinned requirements for Streamlit Community Cloud, with the host's build and the dropped container recorded | Done |
 
 ### Data contract
 
