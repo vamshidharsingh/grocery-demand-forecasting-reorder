@@ -6,7 +6,7 @@ FRESH := .venv/bin/fresh
 UV := uv
 
 .DEFAULT_GOAL := help
-.PHONY: help venv install data validate eda recover backtest train reorder simulate lint typecheck test check all clean
+.PHONY: help venv install data validate eda recover backtest train reorder simulate tune lint typecheck test check all clean
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) \
@@ -43,6 +43,9 @@ reorder: ## Turn the evaluation forecasts into orders and write the Phase 4 figu
 simulate: ## Run the ordering policies through the shelf and price them
 	$(FRESH) simulate --split eval
 
+tune: ## Tune the service level, the supply choices and the model on the folds
+	$(FRESH) tune
+
 lint: ## Lint and check formatting
 	.venv/bin/ruff check .
 	.venv/bin/ruff format --check .
@@ -55,7 +58,7 @@ test: ## Run the test suite on the synthetic fixture
 
 check: lint typecheck test ## Everything CI runs
 
-all: install data validate eda recover backtest train reorder simulate check ## Rebuild everything from raw data
+all: install data validate eda recover backtest train reorder simulate tune check ## Rebuild everything from raw data
 
 clean: ## Remove derived data and reports, keeping the raw download
 	rm -rf data/parquet reports/figures reports/tables reports/validation

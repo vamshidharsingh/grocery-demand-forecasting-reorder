@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Annotated
 
 import typer
@@ -18,6 +19,14 @@ data_app = typer.Typer(no_args_is_help=True, help="Pull, prepare and validate th
 app.add_typer(data_app, name="data")
 
 SplitOption = Annotated[str, typer.Option("--split", help="train, eval, or all.")]
+ForecastSetOption = Annotated[
+    str, typer.Option("--split", help="eval, or a rolling-origin fold such as fold_1.")
+]
+
+# A rolling-origin fold is a forecast set rather than a data split: its week sits
+# inside the training split. Phase 6 tunes on the folds, so anything that reads a
+# forecast set has to be able to name one.
+FOLD_PATTERN = re.compile(r"^fold_\d+$")
 
 
 def _splits(split: str) -> tuple[str, ...]:
@@ -27,6 +36,13 @@ def _splits(split: str) -> tuple[str, ...]:
     if split not in known:
         raise typer.BadParameter(f"unknown split {split!r}; expected one of {known} or 'all'")
     return (split,)
+
+
+def _forecast_sets(split: str) -> tuple[str, ...]:
+    """Split names and fold names both address a forecast set on disk."""
+    if FOLD_PATTERN.match(split):
+        return (split,)
+    return _splits(split)
 
 
 @data_app.command("pull")
@@ -187,7 +203,7 @@ def reconcile_cmd() -> None:
 
 @app.command("reorder")
 def reorder_cmd(
-    split: SplitOption = "eval",
+    split: ForecastSetOption = "eval",
     model: Annotated[
         str,
         typer.Option(
@@ -206,20 +222,96 @@ def reorder_cmd(
         rec = recommendation_for(series, split=split, model=model)
         typer.echo(rec.sentence())
         return
-    for name in _splits(split):
+    for name in _forecast_sets(split):
         result = run(name, model=model)
         for key, path in result.made.items():
             typer.echo(f"{key}: {path}")
 
 
 @app.command("simulate")
-def simulate_cmd(split: SplitOption = "eval") -> None:
+def simulate_cmd(split: ForecastSetOption = "eval") -> None:
     """Run four ordering policies through the same shelf and price the difference."""
     from fresh.simulate_report import run
 
-    for name in _splits(split):
+    for name in _forecast_sets(split):
         result = run(name)
         for key, path in result.made.items():
+            typer.echo(f"{key}: {path}")
+
+
+@app.command("tune")
+def tune_cmd(
+    layer: Annotated[
+        str,
+        typer.Option(
+            "--layer",
+            help="all, service-level, supply or model. Layers run in the order listed.",
+        ),
+    ] = "all",
+    trials: Annotated[
+        int | None,
+        typer.Option("--trials", help="Override the trial budget for every layer run."),
+    ] = None,
+    folds: Annotated[int, typer.Option("--folds", help="Rolling-origin folds to tune on.")] = 3,
+    confirm: Annotated[
+        bool,
+        typer.Option(
+            "--confirm/--no-confirm",
+            help="After tuning, read the evaluation week once with the settings fixed.",
+        ),
+    ] = True,
+) -> None:
+    """Fit the service level, the supply choices and the model to simulated cost."""
+    from fresh.tune import LAYERS
+    from fresh.tune_report import confirm as confirm_on_eval
+    from fresh.tune_report import run
+
+    wanted = LAYERS if layer == "all" else (layer.replace("-", "_"),)
+    unknown = [name for name in wanted if name not in LAYERS]
+    if unknown:
+        raise typer.BadParameter(
+            f"unknown layer {unknown[0]!r}; expected one of {LAYERS} or 'all'"
+        )
+    budget = dict.fromkeys(LAYERS, trials) if trials is not None else None
+    result = run(
+        layers=wanted, folds=tuple(f"fold_{n}" for n in range(1, folds + 1)), trials=budget
+    )
+    for key, path in result.made.items():
+        typer.echo(f"{key}: {path}")
+    if confirm:
+        # The evaluation week is read after the settings are fixed and never before.
+        # Nothing downstream re-tunes on what it says; ADR 0010 records why.
+        held = confirm_on_eval()
+        for key, path in held.made.items():
+            typer.echo(f"{key}: {path}")
+
+
+@app.command("tune-crosscheck", hidden=True)
+def tune_crosscheck_cmd() -> None:
+    """Re-score the policies at a common case pack, from the tables already written."""
+    from fresh.tune_report import pack_crosscheck
+
+    for key, path in pack_crosscheck().items():
+        typer.echo(f"{key}: {path}")
+
+
+@app.command("retune-figures", hidden=True)
+def retune_figures_cmd() -> None:
+    """Rebuild the tuning summary and figures from the record, without refitting."""
+    from fresh.tune_report import rebuild
+
+    for key, path in rebuild().items():
+        typer.echo(f"{key}: {path}")
+
+
+@app.command("confirm")
+def confirm_cmd(split: ForecastSetOption = "eval") -> None:
+    """Score the tuned settings on a held-out week, once, after tuning has finished."""
+    from fresh.tune_report import confirm as confirm_on_eval
+
+    for name in _forecast_sets(split):
+        held = confirm_on_eval(split=name)
+        for key, path in held.made.items():
             typer.echo(f"{key}: {path}")
 
 
