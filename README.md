@@ -3,6 +3,9 @@
 Recovers the grocery demand that stockouts hide, forecasts it as a range rather than
 a single number, and turns that into daily reorder quantities for perishable goods.
 
+**[Open the live dashboard](https://grocery-demand-forecasting-reorder-butzumsxpgk9wsbxy3ezil.streamlit.app)** — the whole result in about 30 seconds, with
+the ordering dial you can turn yourself and watch cost, service and waste move.
+
 > **Status: complete, 8 phases of 8** — data contract, verification, exploration,
 > demand recovery, probabilistic forecasting, the reorder engine, the stock simulator,
 > tuning, the dashboard and the deployment. Every number in this README was produced
@@ -439,9 +442,24 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 
 ## The dashboard
 
+**Live: [grocery-demand-forecasting-reorder-butzumsxpgk9wsbxy3ezil.streamlit.app](https://grocery-demand-forecasting-reorder-butzumsxpgk9wsbxy3ezil.streamlit.app)**
+
 A Streamlit page that opens on the result, written for a reader who is not a data
 scientist: the headline saving, four cards, and a dial a visitor can turn to watch
 cost, fill rate and waste move together.
+
+What is on the page, in the order it appears:
+
+| Section | What it shows |
+|---|---|
+| Headline | What fitting one ordering setting on three earlier weeks took off the cost of the held-out week |
+| Four cards | Cost of running the shelf, demand met, thrown away, store-products covered |
+| Turn the dial yourself | Cost against the ordering setting, with the week's cheapest point marked, for any of the four rules, and the same week split into write-offs, overnight stock and empty shelves |
+| What to do with this | The recommended action, plus the two results that look like recommendations and are not |
+| Two more things | Waste at a matched service level, and what recovering censored demand is worth |
+| If you want the detail | Four collapsed sections: the policy table, how it was tested, method details, and what this does not establish |
+
+Run it locally instead:
 
 ```bash
 .venv/bin/fresh dashboard
@@ -536,8 +554,10 @@ runs on a fresh clone the moment those tables are in place.
 
 ### Deploying it
 
-The dashboard is deployed on Streamlit Community Cloud from this repository's `main`
-branch, entry script `streamlit_app.py`, Python 3.12. Community Cloud takes the Python
+The dashboard is live at
+[grocery-demand-forecasting-reorder-butzumsxpgk9wsbxy3ezil.streamlit.app](https://grocery-demand-forecasting-reorder-butzumsxpgk9wsbxy3ezil.streamlit.app),
+deployed on Streamlit Community Cloud from this repository's `main` branch, entry
+script `streamlit_app.py`, Python 3.12. Community Cloud takes the Python
 version from the app's advanced settings rather than from a file, so it has to be set
 there by hand.
 
